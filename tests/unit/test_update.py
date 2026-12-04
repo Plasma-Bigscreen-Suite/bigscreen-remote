@@ -121,3 +121,13 @@ def test_the_timer_runs_the_update_once_a_day_and_catches_up():
     service = (ROOT / "systemd" / "bigscreen-remote-update.service").read_text().splitlines()
     assert "Type=oneshot" in service
     assert "ExecStart=%h/.local/share/bigscreen-remote/venv/bin/bigscreen-remote update" in service
+
+
+def test_a_failed_update_is_tried_again_a_few_times():
+    """The timer catches up right after the computer starts or wakes, when the network may not
+    be up yet."""
+    service = (ROOT / "systemd" / "bigscreen-remote-update.service").read_text().splitlines()
+    assert "Restart=on-failure" in service
+    assert "RestartSec=5min" in service
+    assert "StartLimitBurst=4" in service
+    assert "StartLimitIntervalSec=1h" in service
