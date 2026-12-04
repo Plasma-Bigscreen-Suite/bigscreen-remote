@@ -295,3 +295,13 @@ async def test_child_that_ignores_terminate_is_killed(tmp_path):
         pid = h.client.pid
     with pytest.raises(ProcessLookupError):
         os.kill(pid, 0)
+
+
+async def test_frames_are_logged_at_debug_level(tmp_path, caplog):
+    with caplog.at_level(logging.DEBUG, logger="bigscreen_remote.cec.client"):
+        async with Harness(tmp_path, "--power", "01") as h:
+            await h.until(lambda: h.client.connected)
+            h.client.send("tx 10:8f")
+            await h.until(lambda: len(h.frames) == 2)
+    assert "CEC << 10:8f" in caplog.text
+    assert "CEC >> 01:90:01" in caplog.text

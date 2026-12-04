@@ -164,3 +164,11 @@ def test_event_loop_is_left_closed(fake_daemon):
     cli.main(["run"])
     with pytest.raises(RuntimeError):
         asyncio.get_running_loop()
+
+
+def test_run_logs_at_info_level_unless_verbose(fake_daemon, monkeypatch):
+    levels = []
+    monkeypatch.setattr(cli.logging, "basicConfig", lambda **options: levels.append(options["level"]))
+    assert cli.main(["run"]) == 0
+    assert cli.main(["run", "--verbose"]) == 0
+    assert levels == [cli.logging.INFO, cli.logging.DEBUG]

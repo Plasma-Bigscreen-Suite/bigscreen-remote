@@ -151,6 +151,7 @@ class CecClient:
             if not self.connected and (parsed is not None or READY in line):
                 self._set_connected(True)
             if parsed is not None:
+                log.debug("CEC %s %s", "<<" if parsed[1] else ">>", parsed[0].encode())
                 try:
                     self.on_frame(*parsed)
                 except Exception:

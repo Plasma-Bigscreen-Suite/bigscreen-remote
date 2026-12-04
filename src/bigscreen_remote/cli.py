@@ -27,6 +27,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
     run = commands.add_parser("run", help="run the daemon")
     run.add_argument("--config", type=Path, help="config file (default: %(default)s)")
+    run.add_argument("--verbose", action="store_true", help="also log every CEC frame")
     check = commands.add_parser("check-config", help="check a config file and exit")
     check.add_argument("path", type=Path, nargs="?", help="config file (default: %(default)s)")
     keys = commands.add_parser("keys", help="print the key name of each button pressed on the remote")
@@ -40,7 +41,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     path = args.config or default_config_path()
     if args.command == "keys":
         return _guarded(path, lambda: _listen(path, args.count))
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    level = logging.DEBUG if args.verbose else logging.INFO
+    logging.basicConfig(level=level, format="%(levelname)s %(name)s: %(message)s")
     return _guarded(path, lambda: asyncio.run(Daemon(path).run()))
 
 
