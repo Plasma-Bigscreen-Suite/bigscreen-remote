@@ -1,0 +1,99 @@
+"""The bigscreen-remote command."""
+
+import argparse
+import asyncio
+import logging
+import os
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+
+from . import keycodes
+from .adapters.evdev_io import EvdevIO
+from .config import ConfigError, DeviceConfig, load
+from .daemon import Daemon
+from .ports import InputEvent
+
+
+def default_config_path() -> Path:
+    base = os.environ.get("XDG_CONFIG_HOME")
+    return (Path(base) if base else Path.home() / ".config") / "bigscreen-remote" / "config.toml"
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="bigscreen-remote", description="Air remote daemon for KDE Plasma Bigscreen."
+    )
+    commands = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
+    run = commands.add_parser("run", help="run the daemon")
+    run.add_argument("--config", type=Path, help="config file (default: %(default)s)")
+    check = commands.add_parser("check-config", help="check a config file and exit")
+    check.add_argument("path", type=Path, nargs="?", help="config file (default: %(default)s)")
+    keys = commands.add_parser("keys", help="print the key name of each button pressed on the remote")
+    keys.add_argument("--config", type=Path, help="config file, for the remote's USB ID")
+    keys.add_argument("--count", type=int, help="stop after this many presses")
+    args = parser.parse_args(argv)
+
+    if args.command == "check-config":
+        path = args.path or default_config_path()
+        return _guarded(path, lambda: _check(path))
+    path = args.config or default_config_path()
+    if args.command == "keys":
+        return _guarded(path, lambda: _listen(path, args.count))
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    return _guarded(path, lambda: asyncio.run(Daemon(path).run()))
+
+
+def _guarded(path: Path, action) -> int:
+    """Run a command and turn its failures into an exit code: 2 for a bad config, 1 for the rest."""
+    try:
+        action()
+    except ConfigError as error:
+        count = len(error.errors)
+        print(f"{path}: {count} problem{'' if count == 1 else 's'}", file=sys.stderr)
+        for line in error.errors:
+            print(f"  {line}", file=sys.stderr)
+        return 2
+    except KeyboardInterrupt:
+        return 0
+    except (RuntimeError, OSError) as error:
+        print(f"bigscreen-remote: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _check(path: Path) -> None:
+    load(path)
+    print(f"OK: {path}")
+
+
+def _listen(path: Path, count: int | None) -> None:
+    device = load(path).device if path.exists() else DeviceConfig()
+    asyncio.run(_keys(device, count))
+
+
+async def _keys(device: DeviceConfig, count: int | None) -> None:
+    done = asyncio.Event()
+    seen = 0
+
+    def on_event(event: InputEvent) -> None:
+        nonlocal seen
+        if event.type != keycodes.EV_KEY or event.value != 1:
+            return
+        print(f"{keycodes.name(event.code)} ({event.code}) on {io.names[event.device]}", flush=True)
+        seen += 1
+        if count is not None and seen >= count:
+            done.set()
+
+    io = EvdevIO(device, on_event=on_event, on_lost=lambda: None, grab=False)
+    print(f"Listening to remote {device.vendor:04x}:{device.product:04x}. Press its buttons; Ctrl+C to stop.")
+    print("If nothing appears, the daemon has the remote: systemctl --user stop bigscreen-remote")
+    tasks = {asyncio.ensure_future(io.run()), asyncio.ensure_future(done.wait())}
+    try:
+        finished, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+        for task in finished:
+            task.result()
+    finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
