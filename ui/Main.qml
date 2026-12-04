@@ -49,7 +49,7 @@ Window {
 
     // What a key does where nothing is set for it.
     function normal(volumeKey) {
-        return volumeKey ? "Changes the volume" : "Works as normal";
+        return volumeKey ? "Volume, as normal" : "Works as normal";
     }
 
     function seconds(ms) {
