@@ -45,3 +45,16 @@ None of these has been run. Each changes what the TV or the remote does.
 11. `busctl --user call org.bigscreen.Remote /org/bigscreen/Remote org.bigscreen.Remote VolumeUp`
     changes the volume.
 12. The TV's own remote still navigates Bigscreen (now through the daemon).
+
+## Results on the TV, 2026-12-04
+
+Checked by the owner with the remote in hand, the service running, and the log followed over SSH.
+
+| Step | Result |
+|---|---|
+| 3 | A queries-only session is recorded (`tests/fixtures/cec/tv-safe-session.txt`) and confirms the four points. The full session is not recorded. |
+| 5 | Pass: the keys feel the same. The air mouse was not asked about. |
+| 6 | Pass for volume changing on the TV side. PC volume staying put, and ramping on hold, were not checked separately. |
+| 7 | Pass, both cases. The log shows `TV is in standby: turning it on`, power on about 5 s later, and `input other` back to `input self` within a second. |
+| 8 | Pass for tap and hold. LedFx did not answer on `localhost:8888`, so its step in the cycle only logged an error. Per-app bindings are not checked. |
+| 4, 9, 10, 11, 12 | Not done. For 11 the call returned without error; nobody watched the volume. |

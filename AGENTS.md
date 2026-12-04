@@ -108,8 +108,8 @@ On GitHub:
 
 - [x] `shreyasajj/ci`'s `scripts/setup_repo.py shreyasajj/bigscreen-remote --apply`, run on
       2026-12-04: auto-merge, the ruleset, secret scanning and CodeQL default setup.
-- [ ] Run it again with `CI_APP_ID` and `CI_APP_PRIVATE_KEY_FILE` set; without them it skipped
-      the two app secrets for Actions and Dependabot.
+- [x] The `CI_APP_ID` and `CI_APP_PRIVATE_KEY` secrets, for Actions and Dependabot (set by the
+      owner on 2026-12-04).
 
 ## Bigscreen's input handler
 
@@ -128,11 +128,11 @@ systemd skips it. `uninstall.sh` removes the drop-in. The cost is Bigscreen's ga
 - `tests/fixtures/cec/tv-safe-session.txt` is a real queries-only session from the TV (a TV, this
   PC as Recorder 1 at 3.1.0.0, a "FireTV Sound+" audio system). A `scripts/capture-cec.sh full`
   session, with volume, standby and power on, is still to be recorded.
-- The hardware checks of the plan's last task: on 2026-12-04 the service was started on the TV
-  for a minute. It grabbed all four nodes of the remote, made its clones, loaded the KWin script,
-  reported `plasmashell` as the active app and answered on D-Bus. Everything that needs CEC, and
-  the checks that need someone holding the remote, are still to do. The service is installed but
-  stopped and not enabled.
+- The hardware checks: pass-through, volume, wake, input reclaim and the lights button passed on
+  2026-12-04 (`docs/verification.md`, "Results on the TV"). Still to do: suspend and resume,
+  unplugging the receiver, `kill -9`, the TV's own remote, per-app bindings, a login with the
+  input handler's drop-in in place, and a full `capture-cec.sh` session.
+- LedFx did not answer on `localhost:8888` on the TV, so the lights cycle logs an error for it.
 
 - The key name of the second spare button on the remote. `KEY_COMPOSE` is confirmed for one.
   Find the other with `bigscreen-remote keys` once the old root service is stopped.
