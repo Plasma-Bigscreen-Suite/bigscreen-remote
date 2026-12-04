@@ -74,21 +74,19 @@ sudo rm -f /usr/local/bin/cec-remote.py /usr/lib/systemd/system-sleep/cec-tv /ru
 sudo systemctl daemon-reload
 ```
 
-State on 2026-12-04: both units are stopped and their unit files and the FIFO are gone;
-`/usr/local/bin/cec-remote.py` and `/usr/lib/systemd/system-sleep/cec-tv` are still there (the
-third and fourth lines remain to be run).
+State on 2026-12-04: all four lines have been run; the old root units and scripts are gone.
 
 The daemon cannot grab the remote while `cec-remote.py` holds it, and cannot open the CEC adapter
 while anything else has `/dev/ttyACM0` locked.
 
 On the TV, as the desktop user:
 
-- [ ] Stop and disable `remote-lights.service`, remove `~/.local/bin/remote-lights.py` (its job
-      moves to `contrib/lights/lights.py`, bound in the config).
-- [ ] Turn off Bigscreen's own CEC, so `plasma-bigscreen-inputhandler` releases the adapter.
-      `install.sh` does this through the handler's D-Bus property `cecEnabled`
-      (`org.kde.plasma.bigscreen.inputhandler`, object `/InputHandler`).
-- [ ] Create `~/.config/bigscreen-remote/lights.toml` from `contrib/lights/lights.example.toml`
+- [x] Stop and disable `remote-lights.service` (`install.sh` did it on 2026-12-04).
+- [ ] Remove `~/.local/bin/remote-lights.py` (its job moves to `contrib/lights/lights.py`, bound
+      in the config).
+- [ ] Make `plasma-bigscreen-inputhandler` let go of the CEC adapter. See the first open item:
+      the `cecEnabled` property that `install.sh` sets does not do it.
+- [x] Create `~/.config/bigscreen-remote/lights.toml` from `contrib/lights/lights.example.toml`
       with the HyperHDR, LedFx and WLED addresses that `remote-lights.py` had hard-coded.
 - [ ] `keyd` is installed but inactive, with a config for the same remote (`/etc/keyd/default.conf`).
       Leave it disabled or remove it.
@@ -114,16 +112,33 @@ On GitHub:
 
 ## Open items
 
-- **CEC ownership rests on a wrong premise and needs the owner's confirmation.** The design
-  rejected "Bigscreen's input handler keeps the adapter" because it was thought to expose no CEC
-  over D-Bus. It does: `/InputHandler` has `sendVolumeUp`, `sendVolumeDown`, `sendMuteToggle`,
-  `sendStandby`, `sendImageViewOn`, `sendActiveSource`, `queryDevicePowerStatus` and
-  `isActiveSource`. It has no signal for standby or input changes and no raw frames, which is why
-  the daemon still owns the adapter itself.
+- **The daemon cannot open the CEC adapter on the TV, and the owner has to choose the way out.**
+  `plasma-bigscreen-inputhandler` opens `/dev/ttyACM0` at startup whatever its settings say.
+  Its `cecEnabled` property (`CecEnabled=false` in `~/.config/plasma-bigscreen-inputhandlerrc`)
+  only stops it turning CEC keys into input; checked on 2026-12-04 by restarting the handler with
+  the setting off. Nothing on its D-Bus interface closes the adapter. The daemon then logs
+  `cec-client exited: unable to open the device on port /dev/ttyACM0`, keeps retrying, and
+  drops volume presses. Two ways out:
+  1. Keep the handler from running (it starts from
+     `/usr/share/applications/org.kde.plasma.bigscreen.inputhandler.desktop`). The daemon then
+     works as built. Bigscreen loses its gamepad support and its own handling of the TV remote;
+     the daemon's `cec.navigation` covers the TV remote.
+  2. Leave the handler alone and add a second CEC backend that calls it over D-Bus
+     (`org.kde.plasma.bigscreen.inputhandler`, object `/InputHandler`): `sendVolumeUp`,
+     `sendVolumeDown`, `sendMuteToggle`, `sendStandby`, `sendImageViewOn`, `sendActiveSource`,
+     `queryDevicePowerStatus`, `queryActiveSource`, `isActiveSource`. It has no raw frames, so
+     `cec = "tx ..."` actions and the audio-system fallback would not work, and no signals, so
+     power and input are only known by polling.
+  The design chose daemon-owned CEC partly on the wrong belief that the handler exposes no CEC
+  over D-Bus.
 - `cec-client`'s output format is taken from libcec's documented behaviour, with made-up
   transcripts in `tests/fixtures/cec/`. Capture real ones on the TV with
   `scripts/capture-cec.sh` and add them as fixtures.
-- The hardware checks of the plan's last task have not been run.
+- The hardware checks of the plan's last task: on 2026-12-04 the service was started on the TV
+  for a minute. It grabbed all four nodes of the remote, made its clones, loaded the KWin script,
+  reported `plasmashell` as the active app and answered on D-Bus. Everything that needs CEC, and
+  the checks that need someone holding the remote, are still to do. The service is installed but
+  stopped and not enabled.
 
 - The key name of the second spare button on the remote. `KEY_COMPOSE` is confirmed for one.
   Find the other with `bigscreen-remote keys` once the old root service is stopped.
