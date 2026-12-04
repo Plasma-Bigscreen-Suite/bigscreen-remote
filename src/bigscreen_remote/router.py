@@ -1,7 +1,11 @@
 """Decides what each key of the remote does.
 
 The decision for a key is made when it is pressed and kept until it is released, so a press and
-its release always go the same way, whatever changes in between."""
+its release always go the same way, whatever changes in between.
+
+A key does what it normally does wherever nothing else is set for it: a volume key changes the
+volume, any other key is passed on. That holds for a button with no action in the app that is
+open, and for the short press of a button that only has a hold action."""
 
 import logging
 from collections.abc import Callable
@@ -94,19 +98,16 @@ class Router:
         if self._gated():
             self._held[key] = _Held(_Kind.SWALLOW)
             return
-        step = self._volume_step(event.code)
-        if step is not None:
-            held = self._held[key] = _Held(_Kind.VOLUME)
-            self._volume(held, step, self.config.timing.ramp_delay_ms)
-            return
         button = self.config.buttons.get(event.code)
-        if button is None:
-            self._held[key] = _Held(_Kind.FORWARD)
-            self._write(event)
-            return
-        binding = button.binding_for(self.apps.active_app)
+        binding = button.binding_for(self.apps.active_app) if button is not None else None
         if binding is None:
-            self._held[key] = _Held(_Kind.SWALLOW)
+            step = self._volume_step(event.code)
+            if step is not None:
+                held = self._held[key] = _Held(_Kind.VOLUME)
+                self._volume(held, step, self.config.timing.ramp_delay_ms)
+            else:
+                self._held[key] = _Held(_Kind.FORWARD)
+                self._write(event)
             return
         held = self._held[key] = _Held(_Kind.BUTTON, binding=binding, owner=button.name)
         if binding.hold:
@@ -128,7 +129,10 @@ class Router:
             return
         self._cancel(held)
         if held.kind is _Kind.BUTTON and held.binding.hold and not held.hold_fired:
-            self._run(held, held.binding.tap, "press")
+            if held.binding.tap:
+                self._run(held, held.binding.tap, "press")
+            else:
+                self._normal_tap(event.code)
 
     def _gated(self) -> bool:
         try:
@@ -147,10 +151,26 @@ class Router:
         if step is not VolumeStep.MUTE:
             period = self.config.timing.ramp_period_ms
             held.timer = self.clock.call_later(next_ms / 1000, lambda: self._volume(held, step, period))
+        self._step(step)
+
+    def _step(self, step: VolumeStep) -> None:
         try:
             self.tv.volume(step)
         except Exception:
             log.exception("Volume %s failed", step.value)
+
+    def _normal_tap(self, code: int) -> None:
+        """One short press of a key, as it would be with no button on it. It comes at the
+        release, once it is known that the press was not a hold."""
+        step = self._volume_step(code)
+        if step is not None:
+            self._step(step)
+            return
+        try:
+            self.sink.press(code)
+            self.sink.release(code)
+        except OSError as error:
+            log.warning("Could not send %s: %s", keycodes.name(code), error)
 
     def _hold(self, held: _Held) -> None:
         held.hold_fired = True

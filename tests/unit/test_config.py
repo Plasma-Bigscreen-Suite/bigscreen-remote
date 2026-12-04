@@ -218,10 +218,6 @@ def test_all_errors_are_reported_together():
             "buttons.a.global.tap[1]: unknown CEC command",
         ),
         ("[buttons.a]\nkey='KEY_F5'\napps=5", "buttons.a.apps: must be a table"),
-        (
-            "[buttons.a]\nkey='KEY_VOLUMEUP'\nglobal={tap={cec='as'}}",
-            "buttons.a.key: KEY_VOLUMEUP is a volume key",
-        ),
         ("[device]\nvendor = 70000", "device.vendor: must be between 0 and 65535"),
         ("[device]\nvendor = 'x'", "device.vendor: must be an integer"),
         ("[wake]\nreassert_s = [2, 'x']", "wake.reassert_s: must be a list of numbers greater than 0"),
@@ -305,3 +301,8 @@ def test_binding_for_local_picks_the_app_then_the_default():
 def test_binding_for_local_without_default_is_none():
     text = "[buttons.a]\nkey='KEY_F5'\n[buttons.a.apps.'org.kde.dolphin']\ntap={cec='mute'}"
     assert parse(text).buttons[keycodes.code("KEY_F5")].binding_for("other") is None
+
+
+def test_a_volume_key_can_be_a_button_too():
+    parsed = parse("[buttons.a]\nkey='KEY_VOLUMEUP'\nglobal={hold={cec='as'}}")
+    assert parsed.buttons[parsed.volume.up].name == "a"

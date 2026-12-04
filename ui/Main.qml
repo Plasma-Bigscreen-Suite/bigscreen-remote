@@ -47,9 +47,16 @@ Window {
         return key.replace(/^KEY_/, "");
     }
 
+    // What a key does where nothing is set for it.
+    function normal(volumeKey) {
+        return volumeKey ? "Changes the volume" : "Works as normal";
+    }
+
+    function seconds(ms) {
+        return (ms / 1000) + (ms === 1000 ? " second" : " seconds");
+    }
+
     function summary(button) {
-        if (button.locked === "volume")
-            return "Handled by the TV";
         if (button.mode === "apps")
             return "Different per app";
         const scope = button.scopes[0];
@@ -58,7 +65,7 @@ Window {
             parts.push("Press: " + scope.tap.label);
         if (scope.hold)
             parts.push("Hold: " + scope.hold.label);
-        return parts.join("    ");
+        return parts.join("    ") || normal(button.role === "volume");
     }
 
     function confirm(title, detail, yes, proceed) {
@@ -128,10 +135,10 @@ Window {
                     title: button.name,
                     detail: window.summary(button),
                     note: window.keyLabel(button.key),
-                    enabled: button.locked !== "volume",
-                    run: () => window.openButton(button.name, "")
+                    run: () => window.openButton(button.name, button.saved === false ? button.key : "")
                 }));
                 rows.push({ section: "More", title: "Add a button", detail: "Press any button on the remote to set it up", run: () => window.open(capturePage) });
+                rows.push({ title: "Timing", detail: "How long a hold is, and how fast the volume moves", run: () => window.open(timingPage) });
                 rows.push({ title: "Lights", detail: "Addresses of HyperHDR, LedFx and WLED", run: () => window.open(lightsPage) });
                 rows.push({
                     danger: true,
@@ -155,6 +162,7 @@ Window {
             readonly property var button: backend.button(name)
             readonly property string key: button ? button.key : draftKey
             readonly property bool navigation: window.navigationKeys.indexOf(key) >= 0
+            readonly property bool volumeKey: backend.state.buttons.some(other => other.key === key && other.role === "volume")
 
             title: name
             badge: window.keyLabel(key)
@@ -176,13 +184,13 @@ Window {
                     rows.push({
                         section: scope.title,
                         title: "Press",
-                        detail: navigation ? "Works as normal" : (scope.tap ? scope.tap.label : "Not set"),
+                        detail: scope.tap && !navigation ? scope.tap.label : window.normal(volumeKey),
                         enabled: !navigation,
                         run: () => page.pick(scope.scope, "tap", scope.tap)
                     });
                     rows.push({
                         title: "Hold",
-                        detail: scope.hold ? scope.hold.label : "Not set",
+                        detail: scope.hold ? scope.hold.label : (scope.tap && !navigation ? "Nothing extra" : window.normal(volumeKey)),
                         run: () => page.pick(scope.scope, "hold", scope.hold)
                     });
                     if (scope.scope.startsWith("app:"))
@@ -351,9 +359,8 @@ Window {
                 const existing = backend.state.buttons.find(button => button.key === key);
                 if (key === "") {
                     window.goBack();
-                } else if (existing && existing.locked === "volume") {
-                    backend.problem = "Volume buttons are handled by the TV and cannot be changed here.";
-                    window.goBack();
+                } else if (existing && existing.saved === false) {
+                    stack.replace(page, buttonPage, { app: window, name: existing.name, draftKey: key });
                 } else if (existing) {
                     stack.replace(page, buttonPage, { app: window, name: existing.name });
                 } else {
@@ -471,7 +478,63 @@ Window {
         }
     }
 
-    // For checking the app without a person at the TV: --page lights|button:NAME|action:NAME|add, --shot FILE.
+    Component {
+        id: timingPage
+
+        MenuPage {
+            id: page
+
+            readonly property var timing: backend.state.timing
+
+            title: "Timing"
+
+            function range(from, to, step) {
+                const values = [];
+                for (let value = from; value <= to; value += step)
+                    values.push(value);
+                return values;
+            }
+
+            function pick(name, title, values) {
+                window.open(choicePage, {
+                    title: title,
+                    values: values,
+                    current: timing[name],
+                    chosen: value => window.apply({ op: "set_timing", name: name, value: value }, ok => {
+                        if (ok)
+                            stack.pop(page);
+                    })
+                });
+            }
+
+            entries: [
+                { section: "Every button", title: "Hold", note: window.seconds(timing.hold_ms), detail: "How long a button is kept down before it counts as held", run: () => page.pick("hold_ms", "Hold", page.range(300, 1500, 100)) },
+                { section: "Volume", title: "Wait before repeating", note: window.seconds(timing.ramp_delay_ms), detail: "How long a volume button is held before the volume keeps moving", run: () => page.pick("ramp_delay_ms", "Wait before repeating", page.range(200, 1000, 100)) },
+                { title: "Repeat every", note: window.seconds(timing.ramp_period_ms), detail: "Longer is slower, and stops sooner after you let go", run: () => page.pick("ramp_period_ms", "Repeat every", page.range(100, 800, 50)) }
+            ]
+        }
+    }
+
+    Component {
+        id: choicePage
+
+        MenuPage {
+            property var values: []
+            property int current: 0
+            property var chosen: null
+            // The value in the file is offered too, when it is not one of the usual ones.
+            readonly property var offered: values.indexOf(current) >= 0 ? values : values.concat([current]).sort((a, b) => a - b)
+
+            startIndex: Math.max(0, offered.indexOf(current))
+            entries: offered.map(value => ({
+                title: window.seconds(value),
+                note: value === current ? "Chosen now" : "",
+                run: () => chosen(value)
+            }))
+        }
+    }
+
+    // For checking the app without a person at the TV: --page lights|timing|button:NAME|action:NAME|add, --shot FILE.
     Timer {
         interval: 700
         running: window.startPage !== ""
@@ -479,6 +542,8 @@ Window {
             const [kind, name] = window.startPage.split(":");
             if (kind === "lights")
                 window.open(lightsPage);
+            else if (kind === "timing")
+                window.open(timingPage);
             else if (kind === "button")
                 window.openButton(name, "");
             else if (kind === "action")

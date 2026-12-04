@@ -5,7 +5,7 @@ import org.kde.plasma.workspace.dbus as DBus
 QtObject {
     id: backend
 
-    property var state: ({ error: "", comments_at_risk: false, active_app: "", buttons: [], presets: [], apps: [], lights: {} })
+    property var state: ({ error: "", comments_at_risk: false, active_app: "", buttons: [], presets: [], apps: [], lights: {}, timing: {} })
     property bool reachable: true
     property string problem: ""
 
@@ -48,8 +48,10 @@ QtObject {
         call("CaptureKey", [new DBus.double(seconds)], done);
     }
 
+    // A button that is in the config. A volume key with nothing set for it is listed, but is
+    // not one yet: it is set up the way a new button is.
     function button(name) {
-        return state.buttons.find(button => button.name === name && button.locked !== "volume");
+        return state.buttons.find(button => button.name === name && button.saved !== false);
     }
 
     Component.onCompleted: refresh()

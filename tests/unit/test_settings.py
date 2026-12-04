@@ -70,13 +70,70 @@ def test_state_lists_buttons_with_described_actions(rig):
     assert state["error"] == ""
 
 
-def test_state_ends_with_the_volume_keys_marked_locked(rig):
+def test_state_ends_with_the_volume_keys_as_buttons_not_yet_saved(rig):
     volume = rig.settings.state()["buttons"][-3:]
-    assert [(b["name"], b["key"], b["locked"], b["scopes"]) for b in volume] == [
-        ("Volume up", "KEY_VOLUMEUP", "volume", []),
-        ("Volume down", "KEY_VOLUMEDOWN", "volume", []),
-        ("Mute", "KEY_MUTE", "volume", []),
+    assert [(b["name"], b["key"], b["role"], b["saved"], b["locked"]) for b in volume] == [
+        ("Volume up", "KEY_VOLUMEUP", "volume", False, ""),
+        ("Volume down", "KEY_VOLUMEDOWN", "volume", False, ""),
+        ("Mute", "KEY_MUTE", "volume", False, ""),
     ]
+    assert volume[0]["scopes"] == [{"scope": "global", "title": "In every app", "tap": None, "hold": None}]
+    lights = rig.button("lights")
+    assert (lights["role"], lights["saved"]) == ("", True)
+
+
+def test_a_volume_key_can_be_given_an_action_and_is_then_listed_once(rig):
+    assert rig.set("Mute", "global", "hold", PLAY, key="KEY_MUTE") == ""
+    assert rig.data()["buttons"]["Mute"] == {
+        "key": "KEY_MUTE",
+        "global": {"hold": {"keys": ["KEY_PLAYPAUSE"]}},
+    }
+    buttons = rig.settings.state()["buttons"]
+    assert [b["name"] for b in buttons if b["key"] == "KEY_MUTE"] == ["Mute"]
+    mute = rig.button("Mute")
+    assert (mute["role"], mute["saved"]) == ("volume", True)
+    assert mute["scopes"][0]["tap"] is None
+    assert [b["name"] for b in buttons[-2:]] == ["Volume up", "Volume down"]
+
+
+def test_removing_a_volume_keys_actions_brings_back_the_plain_row(rig):
+    rig.set("Mute", "global", "hold", PLAY, key="KEY_MUTE")
+    assert rig.set("Mute", "global", "hold", None) == ""
+    assert "Mute" not in rig.data()["buttons"]
+    assert rig.settings.state()["buttons"][-1]["saved"] is False
+
+
+# timing
+
+
+def test_state_has_the_timing_with_defaults_filled_in(tmp_path):
+    rig = Rig(tmp_path, "[timing]\nhold_ms = 900\n")
+    assert rig.settings.state()["timing"] == {"hold_ms": 900, "ramp_delay_ms": 400, "ramp_period_ms": 300}
+    assert Rig(tmp_path, "timing = 3\n").settings.state()["timing"]["hold_ms"] == 600
+
+
+def test_set_timing_changes_one_value_and_reloads(rig):
+    assert rig.apply(op="set_timing", name="ramp_period_ms", value=150) == ""
+    assert rig.data()["timing"]["ramp_period_ms"] == 150
+    assert config.parse(rig.path.read_text()).timing.ramp_period_ms == 150
+    assert rig.reloads == 1
+
+
+@pytest.mark.parametrize(
+    ("name", "value", "needle"),
+    [
+        ("nope_ms", 100, "name"),
+        (None, 100, "name"),
+        ("hold_ms", 0, "greater than 0"),
+        ("hold_ms", "fast", "whole number"),
+        ("hold_ms", True, "whole number"),
+        ("hold_ms", 1.5, "whole number"),
+    ],
+)
+def test_set_timing_refuses_what_is_not_a_timing(rig, name, value, needle):
+    before = rig.path.read_text()
+    assert needle in rig.apply(op="set_timing", name=name, value=value)
+    assert rig.path.read_text() == before
 
 
 def test_state_uses_the_configured_volume_keys(tmp_path):
@@ -111,7 +168,7 @@ def test_state_per_app_button_lists_apps_then_every_other_app(tmp_path):
 
 def test_state_with_no_file_is_empty_and_safe(tmp_path):
     state = Rig(tmp_path, None).settings.state()
-    assert [b["locked"] for b in state["buttons"]] == ["volume"] * 3
+    assert [b["role"] for b in state["buttons"]] == ["volume"] * 3
     assert state["comments_at_risk"] is False
 
 
@@ -235,7 +292,6 @@ def test_an_app_id_with_dots_and_spaces_round_trips(rig):
             {"button": "new", "key": "KEY_NOPE", "scope": "global", "slot": "tap", "action": PLAY},
             "unknown key",
         ),
-        ({"button": "new", "key": "KEY_VOLUMEUP", "scope": "global", "slot": "tap", "action": PLAY}, "TV"),
         (
             {"button": "new", "key": "KEY_COMPOSE", "scope": "global", "slot": "tap", "action": PLAY},
             '"lights"',

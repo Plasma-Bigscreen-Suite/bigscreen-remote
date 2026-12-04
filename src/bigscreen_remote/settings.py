@@ -1,4 +1,5 @@
-"""What the settings app can see and change: buttons, their actions, and the lights' addresses.
+"""What the settings app can see and change: buttons, their actions, the timing, and the lights'
+addresses.
 
 The app sends one command at a time. Each is applied to the config file as it is on disk, the
 result is checked the way the daemon checks it at start, and only then is the file replaced."""
@@ -13,7 +14,7 @@ from typing import Any
 
 from . import keycodes, presets
 from .apps import installed
-from .config import ConfigError, VolumeKeys, parse
+from .config import ConfigError, Timing, VolumeKeys, parse
 from .presets import Preset
 from .tomlwriter import dumps
 
@@ -36,6 +37,7 @@ NAVIGATION_KEYS = frozenset(
 SLOTS = ("tap", "hold")
 LIGHTS_DEFAULTS: dict[str, Any] = {"hyperhdr": "", "ledfx": "", "wled": [], "switch_gap_s": 0.15}
 _VOLUME = (("up", "Volume up"), ("down", "Volume down"), ("mute", "Mute"))
+TIMINGS = ("hold_ms", "ramp_delay_ms", "ramp_period_ms")
 _AS_NORMAL = {"label": "Works as normal", "preset": "", "value": "", "custom": "", "text": ""}
 
 
@@ -80,13 +82,30 @@ class Settings:
         known = presets.load(self.preset_paths)
         apps = installed(self.app_dirs)
         names = {app.id: app.name for app in apps}
+        volume = _volume_keys(data)
         buttons = [
-            self._button(name, table, known, names)
+            self._button(name, table, known, names, volume)
             for name, table in _table(data.get("buttons")).items()
             if isinstance(table, Mapping)
         ]
-        for (_, title), key in zip(_VOLUME, _volume_keys(data), strict=True):
-            buttons.append({"name": title, "key": key, "locked": "volume", "mode": "global", "scopes": []})
+        taken = {button["key"] for button in buttons}
+        # A volume key with nothing set for it is shown all the same, ready to be given an action.
+        for (_, title), key in zip(_VOLUME, volume, strict=True):
+            if key not in taken:
+                plain = {"scope": "global", "title": "In every app", "tap": None, "hold": None}
+                buttons.append(
+                    {
+                        "name": title,
+                        "key": key,
+                        "locked": "",
+                        "role": "volume",
+                        "saved": False,
+                        "mode": "global",
+                        "scopes": [plain],
+                    }
+                )
+        timing = _table(data.get("timing"))
+        defaults = Timing()
         return {
             "error": error,
             "comments_at_risk": bool(text) and not text.startswith(MARKER),
@@ -95,6 +114,7 @@ class Settings:
             "presets": [{"id": p.id, "name": p.name, "group": p.group, "ask": p.ask} for p in known],
             "apps": [{"id": app.id, "name": app.name} for app in apps],
             "keys": sorted(keycodes.CODES),
+            "timing": {name: timing.get(name, getattr(defaults, name)) for name in TIMINGS},
             "lights": self._lights(),
         }
 
@@ -113,7 +133,11 @@ class Settings:
 
     @staticmethod
     def _button(
-        name: str, table: Mapping[str, Any], known: list[Preset], names: Mapping[str, str]
+        name: str,
+        table: Mapping[str, Any],
+        known: list[Preset],
+        names: Mapping[str, str],
+        volume: Mapping[str, None],
     ) -> dict[str, Any]:
         key = table["key"] if isinstance(table.get("key"), str) else ""
         locked = "navigation" if key in NAVIGATION_KEYS else ""
@@ -136,7 +160,15 @@ class Settings:
                 for app, binding in _table(table.get("apps")).items()
             ]
             scopes.append(scope("default", "In every other app", table.get("default")))
-        return {"name": name, "key": key, "locked": locked, "mode": mode, "scopes": scopes}
+        return {
+            "name": name,
+            "key": key,
+            "locked": locked,
+            "role": "volume" if key in volume else "",
+            "saved": True,
+            "mode": mode,
+            "scopes": scopes,
+        }
 
     def _lights(self) -> dict[str, Any]:
         try:
@@ -161,6 +193,9 @@ class Settings:
             _, data, error = self._read()
             if error:
                 return error
+            if command["op"] == "set_timing":
+                self._set_timing(command, data)
+                return self._save(data)
             buttons = data["buttons"] = _table(data.get("buttons"))
             handler(command, buttons, _volume_keys(data))
             return self._save(data)
@@ -207,7 +242,7 @@ class Settings:
         if isinstance(buttons.get(name), Mapping):
             table = self._existing(buttons, name)
         else:
-            table = buttons[name] = {"key": self._new_key(command.get("key"), buttons, volume)}
+            table = buttons[name] = {"key": self._new_key(command.get("key"), buttons)}
             if scope == "global":
                 table["global"] = {}
         key = table.get("key")
@@ -253,13 +288,11 @@ class Settings:
         raise _Refused("action: must be a ready-made action, a custom one, or none")
 
     @staticmethod
-    def _new_key(key: Any, buttons: Mapping[str, Any], volume: Mapping[str, None]) -> str:
+    def _new_key(key: Any, buttons: Mapping[str, Any]) -> str:
         if not isinstance(key, str) or not key:
             raise _Refused("key: press the button on the remote first, so its key is known")
         if key not in keycodes.CODES:
             raise _Refused(f"key: unknown key '{key}'")
-        if key in volume:
-            raise _Refused(f"{key} is a volume button; those are handled by the TV")
         for name, table in buttons.items():
             if isinstance(table, Mapping) and table.get("key") == key:
                 raise _Refused(f'{key} is already the button "{name}"')
@@ -337,6 +370,22 @@ class Settings:
         self, command: Mapping[str, Any], buttons: dict[str, Any], volume: Mapping[str, None]
     ) -> None:
         """Present so the command is known; `apply` handles it, as it does not touch the config."""
+
+    def _op_set_timing(
+        self, command: Mapping[str, Any], buttons: dict[str, Any], volume: Mapping[str, None]
+    ) -> None:
+        """Present so the command is known; `apply` handles it, as it is not about a button."""
+
+    @staticmethod
+    def _set_timing(command: Mapping[str, Any], data: dict[str, Any]) -> None:
+        name, value = command.get("name"), command.get("value")
+        if name not in TIMINGS:
+            raise _Refused("name: must be one of " + ", ".join(TIMINGS))
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise _Refused(f"{name}: must be a whole number of milliseconds")
+        if value <= 0:
+            raise _Refused(f"{name}: must be greater than 0")
+        data["timing"] = {**_table(data.get("timing")), name: value}
 
     def _set_lights(self, wanted: Any) -> str:
         if not isinstance(wanted, Mapping):

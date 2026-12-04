@@ -137,7 +137,8 @@ the first save from the app; the app says so once.
 
 - Presets as TOML data with one placeholder each.
 - The daemon owns all file writing; the app never touches files.
-- Navigation keys' tap actions and the volume keys are locked in the app.
+- Navigation keys' tap actions are locked in the app. The volume keys were too; since 2026-12-04
+  they are set up like any button, and a timing page changes `[timing]` (`set_timing`).
 - Losing comments in `config.toml` on first save, with a backup file.
 - `lights.toml` stays a separate file, edited through the daemon.
 - Timing, wake and sleep settings are not in the app.

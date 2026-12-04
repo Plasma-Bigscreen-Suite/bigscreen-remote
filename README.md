@@ -139,8 +139,11 @@ tap = { keys = ["KEY_LEFTCTRL", "KEY_F"] }
 tap = { cec = "tx 15:44:41" }
 ```
 
-A button has `global`, or `apps` and `default`, never both: such a file is rejected. In an app
-with no entry, a per-app button without `default` does nothing.
+A button has `global`, or `apps` and `default`, never both: such a file is rejected.
+
+Where nothing is set, the key does what it normally does: it is passed on, or, for a volume key,
+it changes the volume. That is so in an app with no entry when the button has no `default`, and
+for the short press of a button that only has `hold`. A volume key can be a button like any other.
 
 | Action | Example | Does |
 | --- | --- | --- |

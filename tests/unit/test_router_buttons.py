@@ -1,5 +1,6 @@
 from bigscreen_remote.actions import CecSpec
-from tests.unit.router_helpers import Rig
+from bigscreen_remote.ports import VolumeStep
+from tests.unit.router_helpers import K, Rig, key
 
 TAP = "[buttons.a]\nkey = 'KEY_F5'\nglobal = { tap = { cec = 'as' } }"
 TAP_REPEAT = "[buttons.a]\nkey = 'KEY_F5'\nglobal = { tap = { cec = 'as' }, repeat = true }"
@@ -71,12 +72,30 @@ def test_hold_threshold_comes_from_the_config():
     assert rig.ran == [MUTE]
 
 
-def test_hold_only_short_press_does_nothing():
+def test_hold_only_short_press_is_the_key_as_normal():
     rig = Rig(HOLD)
     rig.press("KEY_F5")
+    assert rig.sink.events == []
     rig.release("KEY_F5")
     assert rig.ran == []
+    assert rig.sink.events == [("press", K("KEY_F5")), ("release", K("KEY_F5"))]
+
+
+def test_hold_only_long_press_runs_the_hold_and_sends_no_key():
+    rig = Rig(HOLD)
+    rig.press("KEY_F5")
+    rig.clock.advance(0.6)
+    rig.release("KEY_F5")
+    assert rig.ran == [MUTE]
     assert rig.sink.events == []
+
+
+def test_hold_only_short_press_survives_a_keyboard_that_cannot_be_written(caplog):
+    rig = Rig(HOLD)
+    rig.sink.press = lambda code: (_ for _ in ()).throw(OSError("gone"))
+    rig.press("KEY_F5")
+    rig.release("KEY_F5")
+    assert "Could not send KEY_F5" in caplog.text
 
 
 def test_global_binding_ignores_active_app():
@@ -101,14 +120,56 @@ def test_local_binding_falls_back_to_default():
     assert rig.ran == [AS]
 
 
-def test_local_binding_without_match_or_default_does_nothing_and_swallows():
+def test_local_binding_without_match_or_default_is_the_key_as_normal():
     rig = Rig(LOCAL)
     rig.apps.active_app = "org.kde.konsole"
     rig.press("KEY_F5")
     rig.repeat("KEY_F5")
     rig.release("KEY_F5")
     assert rig.ran == []
+    assert rig.sink.events == [key("KEY_F5", 1), key("KEY_F5", 2), key("KEY_F5", 0)]
+
+
+VOLUME_LOCAL = """
+[buttons.louder]
+key = 'KEY_VOLUMEUP'
+[buttons.louder.apps.'org.kde.dolphin']
+tap = { cec = 'as' }
+"""
+MUTE_HOLD = "[buttons.quiet]\nkey = 'KEY_MUTE'\nglobal = { hold = { cec = 'as' } }"
+
+
+def test_volume_key_with_an_action_runs_it_instead_of_the_volume():
+    rig = Rig(VOLUME_LOCAL)
+    rig.apps.active_app = "org.kde.dolphin"
+    rig.press("KEY_VOLUMEUP")
+    rig.clock.advance(2)
+    rig.release("KEY_VOLUMEUP")
+    assert rig.ran == [AS]
+    assert rig.tv.volumes == []
+
+
+def test_volume_key_with_no_action_in_this_app_is_volume_as_normal():
+    rig = Rig(VOLUME_LOCAL)
+    rig.apps.active_app = "org.kde.konsole"
+    rig.press("KEY_VOLUMEUP")
+    rig.clock.advance(0.4)
+    rig.release("KEY_VOLUMEUP")
+    assert rig.ran == []
+    assert rig.tv.volumes == [VolumeStep.UP] * 2
     assert rig.sink.events == []
+
+
+def test_volume_key_with_only_a_hold_action_still_steps_on_a_short_press():
+    rig = Rig(MUTE_HOLD)
+    rig.press("KEY_MUTE")
+    rig.release("KEY_MUTE")
+    assert rig.tv.volumes == [VolumeStep.MUTE]
+    rig.press("KEY_MUTE")
+    rig.clock.advance(0.6)
+    rig.release("KEY_MUTE")
+    assert rig.ran == [AS]
+    assert rig.tv.volumes == [VolumeStep.MUTE]
 
 
 def test_unknown_app_uses_default():
