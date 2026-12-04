@@ -1,6 +1,7 @@
 """install.sh and uninstall.sh, run in a throwaway home with stand-ins for the system tools."""
 
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -196,6 +197,7 @@ def test_uninstall_reverses_it_and_keeps_the_config(home):
     assert result.returncode == 0, result.stderr
     assert home.calls() == [
         "systemctl --user disable --now bigscreen-remote.service",
+        "bigscreen-remote settings --close",
         "systemctl --user daemon-reload",
     ]
     assert not home.dropin.parent.exists()
@@ -233,7 +235,7 @@ def test_unit_is_not_ordered_after_the_targets_that_start_it():
 
 
 def test_scripts_never_call_sudo():
-    for script in ("install.sh", "uninstall.sh"):
+    for script in ("install.sh", "uninstall.sh", "get.sh"):
         for line in (ROOT / script).read_text().splitlines():
             code = line.split("#")[0]
             assert "sudo" not in code or "echo" in code, f"{script}: {line}"
@@ -248,8 +250,104 @@ def test_install_adds_the_settings_app_and_its_tile(home):
         (home.home / ".local/share/applications/bigscreen-remote-settings.desktop").read_text().splitlines()
     )
     assert "Name=Remote Settings" in entry
-    assert f'Exec=qml6 "{ui}/Main.qml"' in entry
+    assert f'Exec="{home.data}/venv/bin/bigscreen-remote" settings' in entry
+    assert f"Icon={ui}/icon.svg" in entry
     assert "X-KDE-FormFactors=mediacenter" in entry
+    assert (ui / "icon.svg").read_text().startswith("<svg")
+
+
+def test_install_closes_an_open_copy_of_the_app_so_the_new_one_is_used(home):
+    home.run("install.sh")
+    assert home.calls().count("bigscreen-remote settings --close") == 1
+
+
+def test_install_takes_the_package_from_a_file_when_given_one(home, tmp_path):
+    wheel = tmp_path / "bigscreen_remote-9.9.9-py3-none-any.whl"
+    wheel.touch()
+    result = home.run("install.sh", "--package", str(wheel))
+    assert result.returncode == 0, result.stderr
+    assert f"pip install --quiet --upgrade {wheel}" in home.calls()
+    assert f"pip install --quiet --upgrade {ROOT}" not in home.calls()
+    assert home.unit.exists()
+    assert home.run("install.sh", "--package").returncode == 2
+
+
+# get.sh: the one-line install
+
+
+class Release:
+    """A stand-in for GitHub: a `curl` that serves a release made up in a folder."""
+
+    def __init__(self, home: Home, tmp_path: Path, version: str = "v9.9.9") -> None:
+        import tarfile
+
+        self.home = home
+        self.served = tmp_path / "served"
+        self.served.mkdir()
+        tree = tmp_path / "tree" / f"bigscreen-remote-{version[1:]}"
+        tree.mkdir(parents=True)
+        (tree / "install.sh").write_text(
+            'echo "install.sh $*" >> "$STUB_LOG"\nexit "${STUB_INSTALL_EXIT:-0}"\n'
+        )
+        with tarfile.open(self.served / f"{version}.tar.gz", "w:gz") as archive:
+            archive.add(tree, arcname=tree.name)
+        self.wheel = f"bigscreen_remote-{version[1:]}-py3-none-any.whl"
+        (self.served / self.wheel).write_text("wheel")
+        curl = home.stubs / "curl"
+        curl.write_text((FIXTURES / "stub-curl.sh").read_text())
+        curl.chmod(0o755)
+        self.env = {"STUB_SERVED": str(self.served), "STUB_LATEST": version, "TMPDIR": str(tmp_path)}
+
+    def run(self, *args: str, **env: str) -> subprocess.CompletedProcess:
+        return self.home.run("get.sh", *args, **{**self.env, **env})
+
+
+def test_get_installs_the_latest_release(home, tmp_path):
+    release = Release(home, tmp_path)
+    result = release.run()
+    assert result.returncode == 0, result.stderr
+    assert "Bigscreen Remote v9.9.9" in result.stdout
+    (installed,) = [call for call in home.calls() if call.startswith("install.sh")]
+    assert installed.startswith("install.sh --package ") and installed.endswith(release.wheel)
+    urls = [call.split()[-1] for call in home.calls() if call.startswith("curl")]
+    assert urls == [
+        "https://github.com/shreyasajj/bigscreen-remote/releases/latest",
+        "https://github.com/shreyasajj/bigscreen-remote/archive/refs/tags/v9.9.9.tar.gz",
+        f"https://github.com/shreyasajj/bigscreen-remote/releases/download/v9.9.9/{release.wheel}",
+    ]
+    assert not list(tmp_path.glob("bigscreen-remote.*")), "the download folder is removed"
+
+
+def test_get_passes_its_options_on_and_takes_a_chosen_version(home, tmp_path):
+    release = Release(home, tmp_path, "v1.2.3")
+    result = release.run("--no-start", BIGSCREEN_REMOTE_VERSION="v1.2.3", STUB_LATEST="")
+    assert result.returncode == 0, result.stderr
+    (installed,) = [call for call in home.calls() if call.startswith("install.sh")]
+    assert installed.endswith(f"{release.wheel} --no-start")
+    assert not any("releases/latest" in call for call in home.calls())
+
+
+def test_get_stops_when_there_is_no_release_or_a_download_fails(home, tmp_path):
+    release = Release(home, tmp_path)
+    result = release.run(STUB_LATEST="")
+    assert result.returncode == 1 and "latest release" in result.stderr
+    result = release.run(BIGSCREEN_REMOTE_VERSION="v0.0.1")
+    assert result.returncode == 1 and "v0.0.1" in result.stderr
+    assert not any(call.startswith("install.sh") for call in home.calls())
+
+
+def test_get_reports_a_failed_install(home, tmp_path):
+    release = Release(home, tmp_path)
+    assert release.run(STUB_INSTALL_EXIT="3").returncode == 3
+
+
+def test_get_needs_curl_and_tar(home, tmp_path):
+    release = Release(home, tmp_path)
+    bare = tmp_path / "bare"
+    bare.mkdir()
+    (bare / "sh").symlink_to(shutil.which("sh"))
+    result = release.run(PATH=str(bare))
+    assert result.returncode == 1 and "needs curl" in result.stderr
 
 
 def test_install_replaces_an_older_copy_of_the_app(home):

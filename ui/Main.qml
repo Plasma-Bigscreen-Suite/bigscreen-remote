@@ -93,19 +93,6 @@ Window {
         id: backend
     }
 
-    // Leaving with Home puts another app in front and leaves this one running, and the tile
-    // starts a new copy each time. So the app closes once it has been out of sight for a moment.
-    // The on-screen keyboard does not count as leaving.
-    property bool wasActive: false
-
-    onActiveChanged: if (active) wasActive = true
-
-    Timer {
-        interval: 1500
-        running: window.wasActive && !window.active && !Qt.inputMethod.visible && window.shot === ""
-        onTriggered: Qt.quit()
-    }
-
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
@@ -153,6 +140,12 @@ Window {
                 rows.push({ section: "More", title: "Add a button", detail: "Press any button on the remote to set it up", run: () => window.open(capturePage) });
                 rows.push({ title: "Timing", detail: "How long a hold is, and how fast the volume moves", run: () => window.open(timingPage) });
                 rows.push({ title: "Lights", detail: "Addresses of HyperHDR, LedFx and WLED", run: () => window.open(lightsPage) });
+                rows.push({
+                    title: "About",
+                    detail: "Version " + (backend.state.version || "unknown"),
+                    note: backend.updateAvailable ? "Update available" : "",
+                    run: () => window.open(aboutPage)
+                });
                 rows.push({
                     danger: true,
                     title: "Reset every button",
@@ -505,6 +498,60 @@ Window {
     }
 
     Component {
+        id: aboutPage
+
+        Page {
+            title: "About"
+            hint: "Back: go back"
+
+            Column {
+                anchors.fill: parent
+                spacing: window.u * 0.9
+
+                Text {
+                    text: "Bigscreen Remote " + (backend.state.version || "")
+                    color: window.ink
+                    font.pixelSize: window.u * 1.2
+                }
+                Text {
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    text: backend.updateAvailable ? "Version " + backend.latest + " is out." : (backend.latest ? "This is the latest version." : "Could not check for a newer version.")
+                    color: backend.updateAvailable ? window.accent : window.soft
+                    font.pixelSize: window.u * 0.95
+                }
+                Text {
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    text: "To install the latest version, run this in a terminal on this computer. Your buttons are kept."
+                    color: window.soft
+                    font.pixelSize: window.u * 0.85
+                }
+                Rectangle {
+                    width: parent.width
+                    height: command.implicitHeight + window.u * 1.2
+                    radius: window.u * 0.45
+                    color: window.card
+                    border.width: 1
+                    border.color: window.line
+
+                    Text {
+                        id: command
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: window.u * 0.8
+                        width: parent.width - window.u * 1.6
+                        wrapMode: Text.WrapAnywhere
+                        text: "curl -fsSL https://raw.githubusercontent.com/shreyasajj/bigscreen-remote/main/get.sh | sh"
+                        color: window.ink
+                        font.family: "monospace"
+                        font.pixelSize: window.u * 0.72
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
         id: timingPage
 
         MenuPage {
@@ -560,7 +607,7 @@ Window {
         }
     }
 
-    // For checking the app without a person at the TV: --page lights|timing|button:NAME|action:NAME|add, --shot FILE.
+    // For checking the app without a person at the TV: --page lights|timing|about|button:NAME|action:NAME|add, --shot FILE.
     Timer {
         interval: 700
         running: window.startPage !== ""
@@ -570,6 +617,8 @@ Window {
                 window.open(lightsPage);
             else if (kind === "timing")
                 window.open(timingPage);
+            else if (kind === "about")
+                window.open(aboutPage);
             else if (kind === "button")
                 window.openButton(name, "");
             else if (kind === "action")

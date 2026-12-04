@@ -1,6 +1,7 @@
 import asyncio
 import runpy
 from pathlib import Path
+from types import SimpleNamespace
 from typing import ClassVar
 
 import pytest
@@ -172,3 +173,92 @@ def test_run_logs_at_info_level_unless_verbose(fake_daemon, monkeypatch):
     assert cli.main(["run"]) == 0
     assert cli.main(["run", "--verbose"]) == 0
     assert levels == [cli.logging.INFO, cli.logging.DEBUG]
+
+
+# settings
+
+
+class _Settings:
+    """Stands in for the parts of the launcher that touch the system."""
+
+    def __init__(self, monkeypatch, tmp_path, pids, brought_back=True):
+        from bigscreen_remote import settings_app
+
+        self.main = tmp_path / "ui" / "Main.qml"
+        self.bus = SimpleNamespace(disconnected=False)
+        self.bus.disconnect = lambda: setattr(self.bus, "disconnected", True)
+        self.started: list[tuple[str, list[str]]] = []
+        self.closed: list[int] = []
+        self.brought_back = brought_back
+
+        async def session_bus():
+            if isinstance(self.brought_back, Exception):
+                raise self.brought_back
+            return self.bus
+
+        async def bring_back(bus):
+            assert bus is self.bus
+            return self.brought_back
+
+        monkeypatch.setattr(settings_app, "main_qml", lambda: self.main)
+        monkeypatch.setattr(settings_app, "running", lambda main: pids)
+        monkeypatch.setattr(settings_app, "bring_back", bring_back)
+        monkeypatch.setattr(settings_app, "close", lambda found: self.closed.extend(found))
+        monkeypatch.setattr(cli, "session_bus", session_bus)
+        monkeypatch.setattr(cli.os, "execvp", lambda file, argv: self.started.append((file, argv)))
+
+
+def test_settings_starts_the_app_when_it_is_not_open(monkeypatch, tmp_path):
+    rig = _Settings(monkeypatch, tmp_path, [])
+    assert cli.main(["settings"]) == 0
+    assert rig.started == [("qml6", ["qml6", str(rig.main)])]
+
+
+def test_settings_brings_back_the_copy_that_is_open(monkeypatch, tmp_path):
+    rig = _Settings(monkeypatch, tmp_path, [41])
+    assert cli.main(["settings"]) == 0
+    assert rig.started == []
+    assert rig.bus.disconnected
+
+
+@pytest.mark.parametrize("failure", [False, OSError("no session bus")])
+def test_settings_starts_a_fresh_copy_when_the_open_one_cannot_be_brought_back(
+    monkeypatch, tmp_path, failure
+):
+    rig = _Settings(monkeypatch, tmp_path, [41], brought_back=failure)
+    assert cli.main(["settings"]) == 0
+    assert rig.closed == [41]
+    assert rig.started == [("qml6", ["qml6", str(rig.main)])]
+
+
+def test_settings_close_ends_the_open_copies_and_starts_nothing(monkeypatch, tmp_path):
+    rig = _Settings(monkeypatch, tmp_path, [41, 42])
+    assert cli.main(["settings", "--close"]) == 0
+    assert rig.closed == [41, 42]
+    assert rig.started == []
+
+
+def test_settings_without_qml6_says_so(monkeypatch, tmp_path, capsys):
+    _Settings(monkeypatch, tmp_path, [])
+
+    def missing(file, argv):
+        raise FileNotFoundError(2, "No such file or directory", file)
+
+    monkeypatch.setattr(cli.os, "execvp", missing)
+    assert cli.main(["settings"]) == 1
+    assert "qml6" in capsys.readouterr().err
+
+
+async def test_session_bus_connects_to_the_session_bus(monkeypatch):
+    made = []
+
+    class Bus:
+        def __init__(self, **options):
+            made.append(options)
+
+        async def connect(self):
+            return self
+
+    monkeypatch.setattr(cli, "MessageBus", Bus)
+    assert isinstance(await cli.session_bus(), Bus)
+    assert made == [{"bus_type": cli.BusType.SESSION}]

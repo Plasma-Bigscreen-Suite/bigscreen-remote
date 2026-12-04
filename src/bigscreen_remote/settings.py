@@ -12,7 +12,7 @@ from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
-from . import keycodes, presets
+from . import __version__, keycodes, presets
 from .apps import installed
 from .config import ConfigError, Timing, VolumeKeys, parse
 from .presets import Preset
@@ -108,6 +108,7 @@ class Settings:
         defaults = Timing()
         return {
             "error": error,
+            "version": __version__,
             "comments_at_risk": bool(text) and not text.startswith(MARKER),
             "active_app": self.active_app() or "",
             "buttons": buttons,

@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+import bigscreen_remote
 from bigscreen_remote import config, presets
 from bigscreen_remote.settings import MARKER, Settings
 
@@ -143,6 +144,7 @@ def test_state_uses_the_configured_volume_keys(tmp_path):
 
 def test_state_offers_presets_apps_and_keys(rig):
     state = rig.settings.state()
+    assert state["version"] == bigscreen_remote.__version__
     assert state["presets"][0] == {"id": "open-app", "name": "Open an app", "group": "Apps", "ask": "app"}
     assert state["apps"] == [{"id": "kodi", "name": "Kodi"}, {"id": "org.you.tube", "name": "YouTube"}]
     assert "KEY_ENTER" in state["keys"] and state["keys"] == sorted(state["keys"])

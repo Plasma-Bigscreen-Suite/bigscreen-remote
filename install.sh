@@ -4,17 +4,20 @@
 #   ./install.sh              install, enable and (re)start the service
 #   ./install.sh --no-start   install only
 #   ./install.sh --source DIR install the package from DIR instead of this script's folder
+#   ./install.sh --package FILE  install the package from this wheel (get.sh passes a release's)
 #
 # Nothing here runs sudo. Re-running upgrades in place and never overwrites the config.
 set -eu
 
 source_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 start=1
+package=
 while [ $# -gt 0 ]; do
     case "$1" in
         --source) [ $# -ge 2 ] || { echo "--source needs a folder" >&2; exit 2; }; source_dir=$2; shift ;;
         --no-start) start=0 ;;
-        -h|--help) sed -n '2,8p' "$0"; exit 0 ;;
+        --package) [ $# -ge 2 ] || { echo "--package needs a file" >&2; exit 2; }; package=$2; shift ;;
+        -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
         *) echo "Unknown option: $1" >&2; exit 2 ;;
     esac
     shift
@@ -60,7 +63,7 @@ command -v cec-client >/dev/null 2>&1 ||
 echo "Installing into $data"
 mkdir -p "$data" "$config_dir" "$units" "$bin"
 [ -x "$data/venv/bin/pip" ] || python3 -m venv "$data/venv"
-"$data/venv/bin/pip" install --quiet --upgrade "$source_dir"
+"$data/venv/bin/pip" install --quiet --upgrade "${package:-$source_dir}"
 
 if [ ! -e "$config_dir/config.toml" ]; then
     cp "$source_dir/config/config.example.toml" "$config_dir/config.toml"
@@ -73,7 +76,10 @@ cp "$source_dir/contrib/lights/lights.py" "$bin/lights"
 chmod 755 "$bin/lights"
 cp "$source_dir/systemd/bigscreen-remote.service" "$units/bigscreen-remote.service"
 
-# The settings app: QML run by qml6, shown as a tile on the Bigscreen home screen.
+# The settings app: QML run by qml6, shown as a tile on the Bigscreen home screen. The tile runs
+# "bigscreen-remote settings", which brings back the copy that is open instead of starting another.
+# A copy that is open now still has the old pages, so it is closed.
+"$data/venv/bin/bigscreen-remote" settings --close || true
 rm -rf "$data/ui"
 cp -R "$source_dir/ui" "$data/ui"
 mkdir -p "$applications"
@@ -82,8 +88,8 @@ cat > "$applications/bigscreen-remote-settings.desktop" <<EOF
 Type=Application
 Name=Remote Settings
 Comment=Change what the remote's buttons do
-Exec=qml6 "$data/ui/Main.qml"
-Icon=input-keyboard
+Exec="$data/venv/bin/bigscreen-remote" settings
+Icon=$data/ui/icon.svg
 Terminal=false
 Categories=Settings;
 X-KDE-FormFactors=mediacenter
