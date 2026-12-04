@@ -62,6 +62,7 @@ reclaim_gaps_s = [2, 4, 8, 16, 32, 64]   # claim the input again at these gaps a
 #     { command = ["program", "arg"] }              run a program (timeout_s = 10)
 #     { cec = "mute" }                              on, standby, as, volup, voldown, mute
 #     { cec = "tx 15:44:41" }                       a raw CEC frame
+#     { nothing = true }                            take the button and do nothing
 # With only "tap", the action runs on press (add repeat = true to repeat while held). With "hold",
 # "tap" runs on release if the button was let go before hold_ms.
 
