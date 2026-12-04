@@ -71,9 +71,6 @@ def home(tmp_path, monkeypatch):
     )
     sent = []
     monkeypatch.setattr(lights, "request", lambda url, method, body=None: sent.append((url, method)))
-    monkeypatch.setattr(
-        lights.Lights.__init__, "__defaults__", (lambda *a, **k: sent.append(a[:2]), lambda s: None)
-    )
     return tmp_path
 
 
