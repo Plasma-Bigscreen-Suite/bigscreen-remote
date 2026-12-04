@@ -1,0 +1,12 @@
+opening a connection to the CEC adapter...
+waiting for input
+TRAFFIC: [             312]	<< 10:8f
+TRAFFIC: [             398]	>> 01:90:01
+TRAFFIC: [            1201]	>> 0f:36
+TRAFFIC: [            2040]	<< 1f:82:10:00
+TRAFFIC: [            2511]	>> 0f:80:10:00:20:00
+TRAFFIC: [            3020]	>> 01:44:01
+TRAFFIC: [            3144]	>> 01:45
+TRAFFIC: [            4000]	<< 15:44:41
+TRAFFIC: [            4120]	<< 15:45
+TRAFFIC: [            4500]	>> 01:00:44:00
