@@ -1,0 +1,74 @@
+# Bigscreen Remote configuration.
+# Copy to ~/.config/bigscreen-remote/config.toml. Every setting is optional; the values shown are
+# the defaults unless a comment says otherwise. Changes are picked up without a restart; check a
+# file first with: bigscreen-remote check-config
+
+[device]
+# USB ID of the remote's receiver (lsusb).
+vendor = 0x1915
+product = 0x1025
+
+[timing]
+hold_ms = 600          # a button held this long runs its "hold" action
+ramp_delay_ms = 400    # volume held: wait this long, then
+ramp_period_ms = 300   # step this often until released
+
+[cec]
+client = "cec-client"   # program or full path
+osd_name = "Bigscreen"  # the name the TV shows for this PC (at most 14 characters)
+# Where volume goes: "tv", "audio" (soundbar or receiver), or "auto": the TV first, and the audio
+# system for the rest of the session if the TV refuses.
+volume_target = "auto"
+poll_s = 30             # how often the TV is asked for its power state
+
+[cec.navigation]
+# Buttons on the TV's own remote, sent to this PC over CEC, become these keys.
+enabled = true
+keys = { up = "KEY_UP", down = "KEY_DOWN", left = "KEY_LEFT", right = "KEY_RIGHT", select = "KEY_ENTER", exit = "KEY_BACK", root_menu = "KEY_HOMEPAGE" }
+
+[volume]
+# These keys never reach the PC; they go to the TV over CEC.
+up = "KEY_VOLUMEUP"
+down = "KEY_VOLUMEDOWN"
+mute = "KEY_MUTE"
+
+[wake]
+# With the TV off, or on another input, a press turns it on and switches it to this PC, and is
+# not passed on.
+enabled = true
+timeout_s = 15          # stop waiting for the TV after this long
+reassert_s = [2, 6]     # claim the input again this long after waking
+
+[sleep]
+standby_tv_on_suspend = true
+# Commands run after resume, once the TV has been turned back on. Not a default:
+# resume_commands = [["kscreen-doctor", "--dpms", "off"], ["kscreen-doctor", "--dpms", "on"]]
+resume_commands = []
+reclaim_gaps_s = [2, 4, 8, 16, 32, 64]   # claim the input again at these gaps after resume
+
+# Programmable buttons. Find a button's key name with: bigscreen-remote keys
+#
+# A button is bound either globally (one binding in every app):
+#     global = { tap = ACTION, hold = ACTION }
+# or per app, by the focused window's app ID, with an optional binding for all other apps:
+#     default = { tap = ACTION }
+#     [buttons.NAME.apps."org.example.app"]
+#     tap = ACTION
+# Never both: a button with "global" cannot have "apps" or "default".
+#
+# ACTION is one of, or a list of:
+#     { keys = ["KEY_LEFTCTRL", "KEY_F"] }          press together
+#     { command = ["program", "arg"] }              run a program (timeout_s = 10)
+#     { cec = "mute" }                              on, standby, as, volup, voldown, mute
+#     { cec = "tx 15:44:41" }                       a raw CEC frame
+# With only "tap", the action runs on press (add repeat = true to repeat while held). With "hold",
+# "tap" runs on release if the button was let go before hold_ms.
+
+[buttons.lights]
+key = "KEY_COMPOSE"
+global = { tap = { command = ["lights", "cycle"] }, hold = { command = ["lights", "off"] } }
+
+[buttons.power]
+# Tap suspends the PC; hold passes the power key on, so the desktop's power menu appears.
+key = "KEY_POWER"
+global = { tap = { command = ["systemctl", "suspend"] }, hold = { keys = ["KEY_POWER"] } }
