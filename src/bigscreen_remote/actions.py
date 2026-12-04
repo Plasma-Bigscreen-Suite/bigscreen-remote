@@ -38,7 +38,12 @@ class CecSpec:
     command: str
 
 
-ActionSpec = KeysSpec | CommandSpec | CecSpec
+@dataclass(frozen=True)
+class NothingSpec:
+    """The button is taken and does nothing."""
+
+
+ActionSpec = KeysSpec | CommandSpec | CecSpec | NothingSpec
 
 Parser = Callable[[Mapping[str, Any], str], Any]
 Runner = Callable[["ActionRunner", Any, str], None]
@@ -118,6 +123,12 @@ def _parse_cec(table: Mapping[str, Any], path: str) -> CecSpec:
     return CecSpec(command.strip())
 
 
+def _parse_nothing(table: Mapping[str, Any], path: str) -> NothingSpec:
+    if table["nothing"] is not True:
+        raise ActionError(f"{path}: nothing must be true")
+    return NothingSpec()
+
+
 class ActionRunner:
     """Carries out actions. A failing action is logged and never raises."""
 
@@ -152,3 +163,4 @@ def _run_cec(runner: ActionRunner, spec: CecSpec, owner: str) -> None:
 register("keys", KeysSpec, parse=_parse_keys, run=_run_keys)
 register("command", CommandSpec, parse=_parse_command, run=_run_command, options=frozenset({"timeout_s"}))
 register("cec", CecSpec, parse=_parse_cec, run=_run_cec)
+register("nothing", NothingSpec, parse=_parse_nothing, run=lambda runner, spec, owner: None)

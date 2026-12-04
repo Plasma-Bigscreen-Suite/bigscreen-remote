@@ -127,3 +127,18 @@ def test_register_adds_a_new_action_type(monkeypatch):
     spec = parse_action({"note": "hello"}, "p")
     make()[0].run(spec, owner="a")
     assert notes == [("hello", "a")]
+
+
+def test_parse_nothing():
+    assert parse_action({"nothing": True}, "p") == actions.NothingSpec()
+
+
+def test_parse_nothing_must_be_true():
+    with pytest.raises(ActionError, match="p: nothing must be true"):
+        parse_action({"nothing": False}, "p")
+
+
+def test_run_nothing_does_nothing():
+    runner, sink, tv, commands = make()
+    runner.run(actions.NothingSpec(), owner="b")
+    assert (sink.events, tv.sent, commands.started) == ([], [], [])
