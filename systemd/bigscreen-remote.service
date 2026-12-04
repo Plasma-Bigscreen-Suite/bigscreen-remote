@@ -1,6 +1,8 @@
 [Unit]
 Description=Bigscreen Remote: air remote keys, CEC volume and TV wake
-After=graphical-session.target
+# Never after a target that wants this unit: the target waits for what it wants, so that is a
+# loop, and systemd breaks it by not starting this unit. plasma-core.target is KWin and the shell.
+After=graphical-session-pre.target plasma-core.target
 PartOf=graphical-session.target
 
 [Service]
