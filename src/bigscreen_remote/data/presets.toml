@@ -1,0 +1,117 @@
+# The ready-made actions the settings app offers. Add your own in
+# ~/.config/bigscreen-remote/presets.toml, in the same form; an entry with the id of one here
+# replaces it.
+#
+#   id      a short name, unique
+#   name    what the list shows
+#   group   the heading it appears under
+#   action  what it does, written as in config.toml
+#   ask     optional: "app", "key" or "text". The app asks for one and puts it where the action
+#           says {app}, {key} or {text}.
+#   label   optional: how a chosen action is shown; {value} is what was picked.
+
+[[preset]]
+id = "open-app"
+name = "Open an app"
+group = "Apps"
+ask = "app"
+label = "Open {value}"
+action = { command = ["gtk-launch", "{app}"] }
+
+[[preset]]
+id = "play-pause"
+name = "Play/pause"
+group = "Media"
+action = { keys = ["KEY_PLAYPAUSE"] }
+
+[[preset]]
+id = "next"
+name = "Next"
+group = "Media"
+action = { keys = ["KEY_NEXTSONG"] }
+
+[[preset]]
+id = "previous"
+name = "Previous"
+group = "Media"
+action = { keys = ["KEY_PREVIOUSSONG"] }
+
+[[preset]]
+id = "stop"
+name = "Stop"
+group = "Media"
+action = { keys = ["KEY_STOPCD"] }
+
+[[preset]]
+id = "fullscreen"
+name = "Fullscreen"
+group = "Media"
+action = { keys = ["KEY_F11"] }
+
+[[preset]]
+id = "home"
+name = "Home"
+group = "Navigation"
+action = { keys = ["KEY_HOMEPAGE"] }
+
+[[preset]]
+id = "back"
+name = "Back"
+group = "Navigation"
+action = { keys = ["KEY_BACK"] }
+
+[[preset]]
+id = "menu"
+name = "Menu"
+group = "Navigation"
+action = { keys = ["KEY_MENU"] }
+
+[[preset]]
+id = "send-key"
+name = "Send a key"
+group = "Navigation"
+ask = "key"
+label = "Key {value}"
+action = { keys = ["{key}"] }
+
+[[preset]]
+id = "lights-next"
+name = "Lights: next mode"
+group = "Lights"
+action = { command = ["lights", "cycle"] }
+
+[[preset]]
+id = "lights-off"
+name = "Lights: off"
+group = "Lights"
+action = { command = ["lights", "off"] }
+
+[[preset]]
+id = "tv-off"
+name = "Turn the TV off"
+group = "TV"
+action = { cec = "standby" }
+
+[[preset]]
+id = "tv-switch"
+name = "Switch the TV to this PC"
+group = "TV"
+action = { cec = "as" }
+
+[[preset]]
+id = "tv-mute"
+name = "Mute"
+group = "TV"
+action = { cec = "mute" }
+
+[[preset]]
+id = "suspend"
+name = "Suspend the PC"
+group = "PC"
+action = { command = ["systemctl", "suspend"] }
+
+[[preset]]
+id = "nothing"
+name = "Do nothing"
+group = "Other"
+action = { nothing = true }
