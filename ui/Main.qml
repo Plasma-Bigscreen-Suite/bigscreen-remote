@@ -93,6 +93,19 @@ Window {
         id: backend
     }
 
+    // Leaving with Home puts another app in front and leaves this one running, and the tile
+    // starts a new copy each time. So the app closes once it has been out of sight for a moment.
+    // The on-screen keyboard does not count as leaving.
+    property bool wasActive: false
+
+    onActiveChanged: if (active) wasActive = true
+
+    Timer {
+        interval: 1500
+        running: window.wasActive && !window.active && !Qt.inputMethod.visible && window.shot === ""
+        onTriggered: Qt.quit()
+    }
+
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
