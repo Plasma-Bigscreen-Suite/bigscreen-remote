@@ -331,6 +331,9 @@ Window {
                 } else if (existing) {
                     stack.replace(page, buttonPage, { app: window, name: existing.name });
                 } else {
+                    // This page is gone by the time the name is saved, and its names (stack,
+                    // window, buttonPage) go with it: `accept` keeps its own.
+                    const pages = stack, app = window, next = buttonPage;
                     stack.replace(page, textPage, {
                         app: window,
                         title: "Name the " + window.keyLabel(key) + " button",
@@ -338,7 +341,7 @@ Window {
                         value: window.keyLabel(key).toLowerCase(),
                         accept: text => {
                             if (text.trim())
-                                stack.replace(stack.currentItem, buttonPage, { app: window, name: text.trim(), draftKey: key });
+                                pages.replace(pages.currentItem, next, { app: app, name: text.trim(), draftKey: key });
                         }
                     });
                 }
