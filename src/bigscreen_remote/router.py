@@ -4,6 +4,7 @@ The decision for a key is made when it is pressed and kept until it is released,
 its release always go the same way, whatever changes in between."""
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
 
@@ -45,6 +46,7 @@ class Router:
         self.actions = actions
         self.clock = clock
         self._held: dict[tuple[str, int], _Held] = {}
+        self._capture: Callable[[str], None] | None = None
 
     def handle(self, event: InputEvent) -> None:
         if event.type != keycodes.EV_KEY:
@@ -66,6 +68,13 @@ class Router:
                 self._write(InputEvent(device, keycodes.EV_SYN, 0, 0))
             self._held[device, code] = _Held(_Kind.SWALLOW)
 
+    def capture(self, listener: Callable[[str], None]) -> None:
+        """Take the next key pressed instead of acting on it, and give its name to `listener`."""
+        self._capture = listener
+
+    def cancel_capture(self) -> None:
+        self._capture = None
+
     def set_config(self, config: Config) -> None:
         self.release_all()
         self.config = config
@@ -74,6 +83,14 @@ class Router:
         key = (event.device, event.code)
         if key in self._held:  # pressed again with no release in between
             self._cancel(self._held[key])
+        if self._capture is not None:
+            listener, self._capture = self._capture, None
+            self._held[key] = _Held(_Kind.SWALLOW)
+            try:
+                listener(keycodes.name(event.code))
+            except Exception:
+                log.exception("Reporting the captured key failed")
+            return
         if self._gated():
             self._held[key] = _Held(_Kind.SWALLOW)
             return

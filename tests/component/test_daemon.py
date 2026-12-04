@@ -1,6 +1,7 @@
 import asyncio
 import contextlib
 import functools
+import json
 import logging
 import os
 import signal
@@ -480,3 +481,44 @@ async def test_runner_cancel_kills_running_commands(tmp_path):
     await runner.close()
     assert runner.start([sys.executable, "-c", "pass"], timeout_s=5, owner="a") is True
     await runner.wait()
+
+
+async def test_settings_interface_changes_the_running_config(tmp_path):
+    async with Harness(tmp_path) as h:
+        path, settings = h.session.exported[1]
+        assert (path, settings.name) == ("/org/bigscreen/Remote", "org.bigscreen.Remote.Settings")
+        command = {
+            "op": "set_action",
+            "button": "star",
+            "key": "KEY_F5",
+            "scope": "global",
+            "slot": "tap",
+            "action": {"preset": "tv-mute", "value": ""},
+        }
+        assert call(settings, "Apply", json.dumps(command)) == ""
+        assert h.daemon.config.buttons[F5].name == "star"
+        state = json.loads(call(settings, "GetState"))
+        assert state["buttons"][0]["scopes"][0]["tap"]["label"] == "Mute"
+        assert state["active_app"] == ""
+        h.daemon.apps.report("org.kde.dolphin")
+        assert json.loads(call(settings, "GetState"))["active_app"] == "org.kde.dolphin"
+
+
+async def test_settings_files_sit_next_to_the_config(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "share"))
+    async with Harness(tmp_path) as h:
+        settings = h.session.exported[1][1].settings
+        assert settings.lights_path == tmp_path / "lights.toml"
+        assert settings.preset_paths[-1] == tmp_path / "presets.toml"
+        assert settings.app_dirs[0] == tmp_path / "share"
+
+
+async def test_capture_key_takes_the_next_press_from_the_remote(tmp_path):
+    async with Harness(tmp_path) as h:
+        settings = h.session.exported[1][1]
+        task = asyncio.ensure_future(call(settings, "CaptureKey", 5.0))
+        await asyncio.sleep(0)
+        h.kbd.feed(EV_KEY, F5, 1)
+        h.kbd.feed(EV_KEY, F5, 0)
+        assert await task == "KEY_F5"
+        assert h.clone.written == []
