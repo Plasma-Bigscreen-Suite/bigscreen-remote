@@ -1,0 +1,6 @@
+# Lets the user at the seat create virtual input devices, which Bigscreen Remote needs to pass
+# the remote's keys on. Only needed where /dev/uinput is not already writable for that user.
+#
+#   sudo cp 70-bigscreen-remote.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload && sudo udevadm trigger /dev/uinput
+KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"

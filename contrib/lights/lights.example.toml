@@ -1,0 +1,6 @@
+# Copy to ~/.config/bigscreen-remote/lights.toml and fill in your own addresses.
+hyperhdr = "http://localhost:8090/json-rpc"
+ledfx = "http://localhost:8888/api"
+# Every WLED controller to switch off with "lights off".
+wled = ["192.0.2.10", "192.0.2.11"]
+switch_gap_s = 0.15

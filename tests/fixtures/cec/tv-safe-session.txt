@@ -1,0 +1,155 @@
+== using device type 'recording device'
+using osd name Bigscreen
+log level set to 8
+CEC Parser created - libCEC version 6.0.2
+no serial port given. trying autodetect: 
+ path:     /sys/devices/pci0000:00/0000:00:08.3/0000:05:00.4/usb8/8-1
+ com port: /dev/ttyACM0
+
+opening a connection to the CEC adapter...
+TRAFFIC: [             259]	<< f0
+TRAFFIC: [             400]	<< f0:8c
+TRAFFIC: [             618]	>> 0f:87:a8:82:00
+TRAFFIC: [             894]	<< 11
+TRAFFIC: [             899]	>> 05
+TRAFFIC: [             959]	<< 11
+TRAFFIC: [            1004]	>> 01
+TRAFFIC: [            1047]	<< 1f:84:31:00:01
+TRAFFIC: [            1051]	>> 02
+TRAFFIC: [            1221]	<< 10:47:42:69:67:73:63:72:65:65:6e
+TRAFFIC: [            1226]	>> 03
+TRAFFIC: [            1506]	<< 10:8f
+TRAFFIC: [            1671]	>> 01:46
+TRAFFIC: [            1671]	<< 10:47:42:69:67:73:63:72:65:65:6e
+TRAFFIC: [            1676]	>> 04
+TRAFFIC: [            2059]	>> 01:8c
+TRAFFIC: [            2059]	<< 1f:87:00:15:82
+TRAFFIC: [            2110]	>> 01:90:00
+waiting for input
+TRAFFIC: [            2306]	>> 06
+TRAFFIC: [            2361]	>> 07
+TRAFFIC: [            2494]	>> 0f:86:31:00
+TRAFFIC: [            2519]	<< 10:04
+TRAFFIC: [            2589]	<< 1f:82:31:00
+TRAFFIC: [            2699]	<< 10:8e:00
+TRAFFIC: [            2785]	>> 50:8f
+TRAFFIC: [            2889]	>> 50:8f
+TRAFFIC: [            2957]	>> 01:8f
+TRAFFIC: [            2957]	<< 10:90:00
+TRAFFIC: [            2963]	>> 08
+TRAFFIC: [            3178]	>> 05:90:00
+TRAFFIC: [            3226]	>> 05:90:00
+TRAFFIC: [            3281]	>> 09
+TRAFFIC: [            3434]	>> 0f:86:31:00
+TRAFFIC: [            3434]	<< 1f:82:31:00
+TRAFFIC: [            3466]	>> 50:8f
+TRAFFIC: [            3630]	>> 0a
+TRAFFIC: [            3720]	>> 50:8f
+TRAFFIC: [            3767]	>> 05:90:00
+TRAFFIC: [            3822]	>> 0b
+TRAFFIC: [            3951]	>> 05:90:00
+TRAFFIC: [            3997]	>> 0c
+TRAFFIC: [            4042]	>> 0d
+TRAFFIC: [            4042]	>> 0e
+TRAFFIC: [            5922]	>> 05
+power status: on
+requesting CEC bus information ...
+TRAFFIC: [            8029]	<< 12
+TRAFFIC: [            8163]	<< 12
+TRAFFIC: [            8248]	<< 13
+TRAFFIC: [            8332]	<< 13
+TRAFFIC: [            8418]	<< 14
+TRAFFIC: [            8503]	<< 14
+TRAFFIC: [            8588]	<< 15
+TRAFFIC: [            8674]	<< 16
+TRAFFIC: [            8758]	<< 16
+TRAFFIC: [            8843]	<< 17
+TRAFFIC: [            8928]	<< 17
+TRAFFIC: [            9013]	<< 18
+TRAFFIC: [            9098]	<< 18
+TRAFFIC: [            9183]	<< 19
+TRAFFIC: [            9267]	<< 19
+TRAFFIC: [            9352]	<< 1a
+TRAFFIC: [            9437]	<< 1a
+TRAFFIC: [            9522]	<< 1b
+TRAFFIC: [            9607]	<< 1b
+TRAFFIC: [            9692]	<< 1c
+TRAFFIC: [            9776]	<< 1c
+TRAFFIC: [            9861]	<< 1d
+TRAFFIC: [            9946]	<< 1d
+TRAFFIC: [           10031]	<< 1e
+TRAFFIC: [           10116]	<< 1e
+TRAFFIC: [           10201]	<< 10:9f
+TRAFFIC: [           10408]	>> 01:9e:05
+TRAFFIC: [           10408]	<< 10:91
+TRAFFIC: [           10657]	>> 0f:32:65:6e:67
+TRAFFIC: [           10657]	<< 15:8c
+TRAFFIC: [           10900]	>> 05
+TRAFFIC: [           10900]	>> 5f:87:6d:74:6b
+TRAFFIC: [           10900]	<< 15:83
+TRAFFIC: [           11158]	>> 5f:84:10:00:05
+TRAFFIC: [           11158]	<< 15:9f
+TRAFFIC: [           11190]	>> 05:46
+TRAFFIC: [           11687]	>> 50:47:46:69:72:65:54:56:20:53:6f:75:6e:64:2b
+TRAFFIC: [           11780]	>> 51:9e:06
+TRAFFIC: [           11780]	<< 15:8f
+TRAFFIC: [           11811]	>> 05:8c
+TRAFFIC: [           12056]	>> 5f:87:6d:74:6b
+TRAFFIC: [           12161]	>> 51:90:00
+TRAFFIC: [           12161]	<< 15:91
+TRAFFIC: [           12388]	>> 51:00:91:00
+CEC bus information
+===================
+device #0: TV
+address:       0.0.0.0
+active source: no
+vendor:        Unknown
+osd string:    TV
+CEC version:   1.4
+power status:  on
+language:      eng
+
+
+device #1: Recorder 1
+address:       3.1.0.0
+active source: yes
+vendor:        Pulse Eight
+osd string:    Bigscreen
+CEC version:   1.4
+power status:  on
+language:      eng
+
+
+device #5: Audio
+address:       1.0.0.0
+active source: no
+vendor:        Unknown
+osd string:    FireTV Sound+
+CEC version:   2.0
+power status:  on
+language:      ???
+
+
+currently active source: Recorder 1 (1)
+TRAFFIC: [           15930]	>> 05
+TRAFFIC: [           15985]	>> 01
+TRAFFIC: [           16036]	>> 02
+TRAFFIC: [           16082]	>> 03
+TRAFFIC: [           16127]	>> 04
+TRAFFIC: [           16172]	>> 06
+TRAFFIC: [           16172]	>> 07
+TRAFFIC: [           16228]	>> 08
+TRAFFIC: [           16283]	>> 09
+TRAFFIC: [           16338]	>> 0a
+TRAFFIC: [           16394]	>> 0b
+TRAFFIC: [           16444]	>> 0c
+TRAFFIC: [           16489]	>> 0d
+TRAFFIC: [           16544]	>> 0e
+TRAFFIC: [           20914]	>> 05
+TRAFFIC: [           23025]	<< 1f:85
+waiting for input
+TRAFFIC: [           23806]	>> 01:8f
+TRAFFIC: [           23806]	<< 10:90:00
+TRAFFIC: [           23837]	>> 05:8f
+TRAFFIC: [           24061]	>> 50:90:00
+TRAFFIC: [           25939]	>> 05
