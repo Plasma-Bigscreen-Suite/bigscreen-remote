@@ -192,3 +192,9 @@ def test_build_accepts_a_key_typed_the_short_way():
     assert build(KEY, " f5 ") == {"keys": ["KEY_F5"]}
     assert build(KEY, "btn_left") == {"keys": ["BTN_LEFT"]}
     assert build(KEY, "KEY_SPACE") == {"keys": ["KEY_SPACE"]}
+
+
+def test_the_power_menu_is_a_shipped_preset_and_the_default_hold_of_power():
+    menu = next(p for p in load([presets.shipped_path()]) if p.id == "power-menu")
+    assert menu.action == {"command": ["qdbus6", "org.kde.LogoutPrompt", "/LogoutPrompt", "promptAll"]}
+    assert presets.default_buttons()["power"]["global"]["hold"] == menu.action

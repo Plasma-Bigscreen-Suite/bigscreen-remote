@@ -111,6 +111,12 @@ group = "PC"
 action = { command = ["systemctl", "suspend"] }
 
 [[preset]]
+id = "power-menu"
+name = "Power menu: log out, restart, shut down"
+group = "PC"
+action = { command = ["qdbus6", "org.kde.LogoutPrompt", "/LogoutPrompt", "promptAll"] }
+
+[[preset]]
 id = "nothing"
 name = "Do nothing"
 group = "Other"

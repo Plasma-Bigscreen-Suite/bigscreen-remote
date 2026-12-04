@@ -112,14 +112,14 @@ class Router:
         if binding.hold:
             held.timer = self.clock.call_later(self.config.timing.hold_ms / 1000, lambda: self._hold(held))
         else:
-            self._run(held, binding.tap)
+            self._run(held, binding.tap, "press")
 
     def _repeat(self, event: InputEvent) -> None:
         held = self._held.get((event.device, event.code))
         if held is None or held.kind is _Kind.FORWARD:
             self._write(event)
         elif held.kind is _Kind.BUTTON and held.binding.repeat:
-            self._run(held, held.binding.tap)
+            self._run(held, held.binding.tap, "press")
 
     def _release(self, event: InputEvent) -> None:
         held = self._held.pop((event.device, event.code), None)
@@ -128,7 +128,7 @@ class Router:
             return
         self._cancel(held)
         if held.kind is _Kind.BUTTON and held.binding.hold and not held.hold_fired:
-            self._run(held, held.binding.tap)
+            self._run(held, held.binding.tap, "press")
 
     def _gated(self) -> bool:
         try:
@@ -155,9 +155,11 @@ class Router:
     def _hold(self, held: _Held) -> None:
         held.hold_fired = True
         held.timer = None
-        self._run(held, held.binding.hold)
+        self._run(held, held.binding.hold, "hold")
 
-    def _run(self, held: _Held, specs) -> None:
+    def _run(self, held: _Held, specs, what: str) -> None:
+        if specs:
+            log.info("Button %s: %s", held.owner, what)
         for spec in specs:
             self.actions.run(spec, owner=held.owner)
 

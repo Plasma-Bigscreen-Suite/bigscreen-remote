@@ -189,3 +189,16 @@ def test_button_and_volume_held_together():
     rig.clock.advance(0.3)
     assert rig.ran == [AS]
     assert len(rig.tv.volumes) == 2
+
+
+def test_each_button_action_is_logged(caplog):
+    import logging
+
+    rig = Rig(BOTH)
+    with caplog.at_level(logging.INFO):
+        rig.press("KEY_F5")
+        rig.release("KEY_F5")
+        rig.press("KEY_F5")
+        rig.clock.advance(0.6)
+        rig.release("KEY_F5")
+    assert [record.getMessage() for record in caplog.records] == ["Button a: press", "Button a: hold"]

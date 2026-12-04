@@ -71,6 +71,6 @@ key = "KEY_COMPOSE"
 global = { tap = { command = ["lights", "cycle"] }, hold = { command = ["lights", "off"] } }
 
 [buttons.power]
-# Tap suspends the PC; hold passes the power key on, so the desktop's power menu appears.
+# Tap suspends the PC; hold opens the desktop's menu to log out, restart or shut down.
 key = "KEY_POWER"
-global = { tap = { command = ["systemctl", "suspend"] }, hold = { keys = ["KEY_POWER"] } }
+global = { tap = { command = ["systemctl", "suspend"] }, hold = { command = ["qdbus6", "org.kde.LogoutPrompt", "/LogoutPrompt", "promptAll"] } }

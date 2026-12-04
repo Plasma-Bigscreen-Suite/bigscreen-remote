@@ -20,7 +20,7 @@ QtObject {
         reply.finished.connect(() => {
             backend.reachable = !reply.isError;
             if (!reply.isError)
-                done(reply.value);
+                done(String(reply.value));  // every method answers with text; make it a JS string
             reply.destroy();
         });
     }

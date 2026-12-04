@@ -7,4 +7,4 @@ global = { tap = { command = ["lights", "cycle"] }, hold = { command = ["lights"
 
 [buttons.power]
 key = "KEY_POWER"
-global = { tap = { command = ["systemctl", "suspend"] }, hold = { keys = ["KEY_POWER"] } }
+global = { tap = { command = ["systemctl", "suspend"] }, hold = { command = ["qdbus6", "org.kde.LogoutPrompt", "/LogoutPrompt", "promptAll"] } }
