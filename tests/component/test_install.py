@@ -220,6 +220,18 @@ def test_unit_file_settings():
         assert line in unit.splitlines()
 
 
+def test_unit_is_not_ordered_after_the_targets_that_start_it():
+    """A target waits for what it wants, so waiting for that target in turn is a loop; systemd
+    breaks a loop by not starting the service at all."""
+    unit = (ROOT / "systemd" / "bigscreen-remote.service").read_text().splitlines()
+    wanted_by = next(line for line in unit if line.startswith("WantedBy=")).removeprefix("WantedBy=").split()
+    after = next(line for line in unit if line.startswith("After=")).removeprefix("After=").split()
+    assert not set(after) & set(wanted_by)
+    # graphical-session.target itself waits for plasma-workspace.target.
+    assert "graphical-session.target" not in after
+    assert after == ["graphical-session-pre.target", "plasma-core.target"]
+
+
 def test_scripts_never_call_sudo():
     for script in ("install.sh", "uninstall.sh"):
         for line in (ROOT / script).read_text().splitlines():
