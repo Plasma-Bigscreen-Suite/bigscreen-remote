@@ -42,7 +42,11 @@ src/bigscreen_remote/
   cli.py        run, check-config, keys
 tests/unit       pure logic, with fakes and a fake clock
 tests/component  adapters, the daemon end to end, the installer
-config/ systemd/ udev/ contrib/ scripts/ install.sh uninstall.sh
+config/         the example config, installed as the default
+systemd/ udev/  the user service unit; a uinput rule for machines that need one
+contrib/lights  the house's ambient-light script (outside the package and the coverage gate)
+scripts/        capture-cec.sh (record cec-client output), smoke-tv.sh (inspect a live install)
+install.sh uninstall.sh
 ```
 
 ## Commands
@@ -72,8 +76,11 @@ On the TV, as the desktop user:
 
 - [ ] Stop and disable `remote-lights.service`, remove `~/.local/bin/remote-lights.py` (its job
       moves to `contrib/lights/lights.py`, bound in the config).
-- [ ] Turn off Bigscreen's own CEC (`cecEnabled`), so `plasma-bigscreen-inputhandler` releases the
-      adapter. `install.sh` does this.
+- [ ] Turn off Bigscreen's own CEC, so `plasma-bigscreen-inputhandler` releases the adapter.
+      `install.sh` does this through the handler's D-Bus property `cecEnabled`
+      (`org.kde.plasma.bigscreen.inputhandler`, object `/InputHandler`).
+- [ ] Create `~/.config/bigscreen-remote/lights.toml` from `contrib/lights/lights.example.toml`
+      with the HyperHDR, LedFx and WLED addresses that `remote-lights.py` had hard-coded.
 - [ ] `keyd` is installed but inactive, with a config for the same remote (`/etc/keyd/default.conf`).
       Leave it disabled or remove it.
 
@@ -97,6 +104,17 @@ On GitHub:
       auto-merge and the Dependabot secrets.
 
 ## Open items
+
+- **CEC ownership rests on a wrong premise and needs the owner's confirmation.** The design
+  rejected "Bigscreen's input handler keeps the adapter" because it was thought to expose no CEC
+  over D-Bus. It does: `/InputHandler` has `sendVolumeUp`, `sendVolumeDown`, `sendMuteToggle`,
+  `sendStandby`, `sendImageViewOn`, `sendActiveSource`, `queryDevicePowerStatus` and
+  `isActiveSource`. It has no signal for standby or input changes and no raw frames, which is why
+  the daemon still owns the adapter itself.
+- `cec-client`'s output format is taken from libcec's documented behaviour, with made-up
+  transcripts in `tests/fixtures/cec/`. Capture real ones on the TV with
+  `scripts/capture-cec.sh` and add them as fixtures.
+- The hardware checks of the plan's last task have not been run.
 
 - The key name of the second spare button on the remote. `KEY_COMPOSE` is confirmed for one.
   Find the other with `bigscreen-remote keys` once the old root service is stopped.

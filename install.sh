@@ -1,0 +1,110 @@
+#!/bin/sh
+# Install or upgrade Bigscreen Remote for the current user, from a checkout or an unpacked release:
+#
+#   ./install.sh              install, enable and (re)start the service
+#   ./install.sh --no-start   install only
+#   ./install.sh --source DIR install the package from DIR instead of this script's folder
+#
+# Nothing here runs sudo. Re-running upgrades in place and never overwrites the config.
+set -eu
+
+source_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+start=1
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --source) [ $# -ge 2 ] || { echo "--source needs a folder" >&2; exit 2; }; source_dir=$2; shift ;;
+        --no-start) start=0 ;;
+        -h|--help) sed -n '2,8p' "$0"; exit 0 ;;
+        *) echo "Unknown option: $1" >&2; exit 2 ;;
+    esac
+    shift
+done
+
+# Overridable for tests.
+root=${BIGSCREEN_REMOTE_ROOT:-}
+uinput=${BIGSCREEN_REMOTE_UINPUT:-/dev/uinput}
+groups=${BIGSCREEN_REMOTE_GROUPS:-$(id -nG)}
+
+data=${XDG_DATA_HOME:-$HOME/.local/share}/bigscreen-remote
+config_dir=${XDG_CONFIG_HOME:-$HOME/.config}/bigscreen-remote
+units=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
+bin=$HOME/.local/bin
+handler=org.kde.plasma.bigscreen.inputhandler
+
+for tool in python3 systemctl; do
+    command -v "$tool" >/dev/null 2>&1 || { echo "install.sh needs $tool" >&2; exit 1; }
+done
+python3 -c 'import sys; sys.exit(sys.version_info < (3, 12))' || {
+    echo "Bigscreen Remote needs Python 3.12 or newer" >&2; exit 1; }
+
+# Permissions the daemon needs at runtime. It never runs as root.
+problems=0
+case " $groups " in
+    *" input "*) ;;
+    *)  echo "You are not in the 'input' group, so the remote cannot be read. Fix with:" >&2
+        echo "    sudo usermod -aG input $(id -un)    (then log out and in again)" >&2
+        problems=1 ;;
+esac
+if [ ! -w "$uinput" ]; then
+    echo "$uinput is not writable, so keys cannot be passed on. Fix with:" >&2
+    echo "    sudo cp $source_dir/udev/70-bigscreen-remote.rules /etc/udev/rules.d/" >&2
+    echo "    sudo udevadm control --reload && sudo udevadm trigger $uinput" >&2
+    problems=1
+fi
+[ "$problems" -eq 0 ] || exit 1
+command -v cec-client >/dev/null 2>&1 ||
+    echo "Warning: cec-client is not installed; volume and TV wake will not work (package: cec-utils)." >&2
+
+echo "Installing into $data"
+mkdir -p "$data" "$config_dir" "$units" "$bin"
+[ -x "$data/venv/bin/pip" ] || python3 -m venv "$data/venv"
+"$data/venv/bin/pip" install --quiet --upgrade "$source_dir"
+
+if [ ! -e "$config_dir/config.toml" ]; then
+    cp "$source_dir/config/config.example.toml" "$config_dir/config.toml"
+    echo "Wrote the default config: $config_dir/config.toml"
+fi
+"$data/venv/bin/bigscreen-remote" check-config "$config_dir/config.toml" || {
+    echo "Fix the config, then run install.sh again. Nothing was started." >&2; exit 1; }
+
+cp "$source_dir/contrib/lights/lights.py" "$bin/lights"
+chmod 755 "$bin/lights"
+cp "$source_dir/systemd/bigscreen-remote.service" "$units/bigscreen-remote.service"
+systemctl --user daemon-reload
+
+# Only one program can hold the CEC adapter. Bigscreen's input handler takes it unless told not to.
+if command -v busctl >/dev/null 2>&1 &&
+   busctl --user set-property "$handler" /InputHandler "$handler" cecEnabled b false 2>/dev/null; then
+    echo "Turned off Bigscreen's own CEC (Settings > Input); Bigscreen Remote takes it over."
+else
+    echo "Warning: could not turn off Bigscreen's CEC. If the log says the CEC port is locked," >&2
+    echo "turn off CEC in Bigscreen's Settings > Input." >&2
+fi
+
+# The scripts this replaces.
+if [ -e "$units/remote-lights.service" ]; then
+    systemctl --user disable --now remote-lights.service || true
+    echo "Stopped remote-lights.service; the lights button is now a binding in the config."
+fi
+old=
+for path in /etc/systemd/system/cec-remote.service /etc/systemd/system/cec.service \
+            /usr/local/bin/cec-remote.py /usr/lib/systemd/system-sleep/cec-tv; do
+    [ -e "$root$path" ] && old="$old $path"
+done
+if [ -n "$old" ]; then
+    echo
+    echo "Older scripts that hold the remote and the CEC adapter are still installed."
+    echo "Bigscreen Remote cannot take over until you remove them, as root:"
+    echo "    sudo systemctl disable --now cec-remote.service cec.service"
+    echo "    sudo rm -f$old /run/cec.fifo"
+    echo "    sudo systemctl daemon-reload"
+    echo
+fi
+
+if [ "$start" -eq 1 ]; then
+    systemctl --user enable bigscreen-remote.service
+    systemctl --user restart bigscreen-remote.service
+    echo "Started. Follow it with: journalctl --user -u bigscreen-remote -f"
+else
+    echo "Installed. Start it with: systemctl --user enable --now bigscreen-remote"
+fi

@@ -1,0 +1,17 @@
+[Unit]
+Description=Bigscreen Remote: air remote keys, CEC volume and TV wake
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/share/bigscreen-remote/venv/bin/bigscreen-remote run
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=2
+# Button commands are looked up here, so scripts in ~/.local/bin can be named without a path.
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+NoNewPrivileges=true
+
+[Install]
+WantedBy=graphical-session.target
