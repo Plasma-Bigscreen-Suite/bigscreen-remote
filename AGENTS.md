@@ -34,6 +34,10 @@ src/bigscreen_remote/
   ports.py      Protocols and small shared types
   actions.py    action specs, parser registry, ActionRunner
   config.py     TOML -> frozen dataclasses, validation
+  tomlwriter.py writes TOML (the standard library only reads it)
+  presets.py    ready-made actions for the settings app; data/presets.toml, data/defaults.toml
+  apps.py       installed applications, from desktop files
+  settings.py   what the settings app reads and changes; validates, then replaces config.toml
   router.py     key decision state machine (no I/O, time injected)
   cec/          frames (codec), client (cec-client supervisor), tv (TV model)
   adapters/     evdev_io, kwin, dbus_api, sleep
@@ -44,6 +48,7 @@ tests/unit       pure logic, with fakes and a fake clock
 tests/component  adapters, the daemon end to end, the installer
 config/         the example config, installed as the default
 systemd/ udev/  the user service unit; a uinput rule for machines that need one
+ui/             the Remote Settings app: QML run by qml6, no rules of its own (outside the coverage gate)
 contrib/lights  the house's ambient-light script (outside the package and the coverage gate)
 scripts/        capture-cec.sh (record cec-client output), smoke-tv.sh (inspect a live install)
 install.sh uninstall.sh
@@ -121,6 +126,13 @@ with a `ConditionPathExists=!` on the install folder: Plasma still launches the 
 systemd skips it. `uninstall.sh` removes the drop-in. The cost is Bigscreen's gamepad support.
 
 ## Open items
+
+- The Remote Settings app (`ui/`) has only been rendered off-screen on the TV
+  (`qml6 Main.qml -- --shot FILE --page lights|button:NAME|action:NAME|add`). Nobody has driven
+  it with the remote yet: focus movement, the on-screen keyboard in the text pages, and what
+  key the remote's Back button sends to Qt are unchecked.
+- "Open an app" runs `gtk-launch <desktop id>`, and per-app bindings assume KWin reports that
+  same ID for the app's windows. Neither is checked against a real app on the TV.
 
 - The daemon's input reading on the TV: the TV does not answer Request Active Source while this
   PC is the source, so the reading often stays `unknown`, and one run went `self` then `other`

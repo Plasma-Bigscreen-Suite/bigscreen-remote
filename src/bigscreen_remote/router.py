@@ -4,6 +4,7 @@ The decision for a key is made when it is pressed and kept until it is released,
 its release always go the same way, whatever changes in between."""
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
 
@@ -45,6 +46,7 @@ class Router:
         self.actions = actions
         self.clock = clock
         self._held: dict[tuple[str, int], _Held] = {}
+        self._capture: Callable[[str], None] | None = None
 
     def handle(self, event: InputEvent) -> None:
         if event.type != keycodes.EV_KEY:
@@ -66,6 +68,13 @@ class Router:
                 self._write(InputEvent(device, keycodes.EV_SYN, 0, 0))
             self._held[device, code] = _Held(_Kind.SWALLOW)
 
+    def capture(self, listener: Callable[[str], None]) -> None:
+        """Take the next key pressed instead of acting on it, and give its name to `listener`."""
+        self._capture = listener
+
+    def cancel_capture(self) -> None:
+        self._capture = None
+
     def set_config(self, config: Config) -> None:
         self.release_all()
         self.config = config
@@ -74,6 +83,14 @@ class Router:
         key = (event.device, event.code)
         if key in self._held:  # pressed again with no release in between
             self._cancel(self._held[key])
+        if self._capture is not None:
+            listener, self._capture = self._capture, None
+            self._held[key] = _Held(_Kind.SWALLOW)
+            try:
+                listener(keycodes.name(event.code))
+            except Exception:
+                log.exception("Reporting the captured key failed")
+            return
         if self._gated():
             self._held[key] = _Held(_Kind.SWALLOW)
             return
@@ -95,14 +112,14 @@ class Router:
         if binding.hold:
             held.timer = self.clock.call_later(self.config.timing.hold_ms / 1000, lambda: self._hold(held))
         else:
-            self._run(held, binding.tap)
+            self._run(held, binding.tap, "press")
 
     def _repeat(self, event: InputEvent) -> None:
         held = self._held.get((event.device, event.code))
         if held is None or held.kind is _Kind.FORWARD:
             self._write(event)
         elif held.kind is _Kind.BUTTON and held.binding.repeat:
-            self._run(held, held.binding.tap)
+            self._run(held, held.binding.tap, "press")
 
     def _release(self, event: InputEvent) -> None:
         held = self._held.pop((event.device, event.code), None)
@@ -111,7 +128,7 @@ class Router:
             return
         self._cancel(held)
         if held.kind is _Kind.BUTTON and held.binding.hold and not held.hold_fired:
-            self._run(held, held.binding.tap)
+            self._run(held, held.binding.tap, "press")
 
     def _gated(self) -> bool:
         try:
@@ -138,9 +155,11 @@ class Router:
     def _hold(self, held: _Held) -> None:
         held.hold_fired = True
         held.timer = None
-        self._run(held, held.binding.hold)
+        self._run(held, held.binding.hold, "hold")
 
-    def _run(self, held: _Held, specs) -> None:
+    def _run(self, held: _Held, specs, what: str) -> None:
+        if specs:
+            log.info("Button %s: %s", held.owner, what)
         for spec in specs:
             self.actions.run(spec, owner=held.owner)
 

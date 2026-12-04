@@ -29,6 +29,7 @@ data=${XDG_DATA_HOME:-$HOME/.local/share}/bigscreen-remote
 config_dir=${XDG_CONFIG_HOME:-$HOME/.config}/bigscreen-remote
 units=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
 bin=$HOME/.local/bin
+applications=${XDG_DATA_HOME:-$HOME/.local/share}/applications
 handler_dropin=app-org.kde.plasma.bigscreen.inputhandler@.service.d
 handler_units='app-org.kde.plasma.bigscreen.inputhandler@*.service'
 
@@ -71,6 +72,24 @@ fi
 cp "$source_dir/contrib/lights/lights.py" "$bin/lights"
 chmod 755 "$bin/lights"
 cp "$source_dir/systemd/bigscreen-remote.service" "$units/bigscreen-remote.service"
+
+# The settings app: QML run by qml6, shown as a tile on the Bigscreen home screen.
+rm -rf "$data/ui"
+cp -R "$source_dir/ui" "$data/ui"
+mkdir -p "$applications"
+cat > "$applications/bigscreen-remote-settings.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Remote Settings
+Comment=Change what the remote's buttons do
+Exec=qml6 "$data/ui/Main.qml"
+Icon=input-keyboard
+Terminal=false
+Categories=Settings;
+X-KDE-FormFactors=mediacenter
+EOF
+command -v qml6 >/dev/null 2>&1 ||
+    echo "Warning: qml6 is not installed, so the Remote Settings app will not open." >&2
 
 # Only one program can hold the CEC adapter, and Bigscreen's input handler opens it whatever its
 # settings say. This drop-in makes its unit skip starting for as long as Bigscreen Remote is

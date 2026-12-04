@@ -23,7 +23,7 @@ class Home:
         for folder in (self.home, self.root, self.stubs):
             folder.mkdir()
         self.uinput.touch()
-        for tool in ("python3", "systemctl", "busctl", "cec-client", "sudo"):
+        for tool in ("python3", "systemctl", "busctl", "cec-client", "sudo", "qml6"):
             path = self.stubs / tool
             path.write_text((FIXTURES / "stub-tool.sh").read_text())
             path.chmod(0o755)
@@ -237,3 +237,38 @@ def test_scripts_never_call_sudo():
         for line in (ROOT / script).read_text().splitlines():
             code = line.split("#")[0]
             assert "sudo" not in code or "echo" in code, f"{script}: {line}"
+
+
+def test_install_adds_the_settings_app_and_its_tile(home):
+    result = home.run("install.sh")
+    assert result.returncode == 0, result.stderr
+    ui = home.data / "ui"
+    assert sorted(path.name for path in ui.iterdir()) == sorted(path.name for path in (ROOT / "ui").iterdir())
+    entry = (
+        (home.home / ".local/share/applications/bigscreen-remote-settings.desktop").read_text().splitlines()
+    )
+    assert "Name=Remote Settings" in entry
+    assert f'Exec=qml6 "{ui}/Main.qml"' in entry
+    assert "X-KDE-FormFactors=mediacenter" in entry
+
+
+def test_install_replaces_an_older_copy_of_the_app(home):
+    home.run("install.sh")
+    (home.data / "ui" / "Stale.qml").write_text("old")
+    home.run("install.sh")
+    assert not (home.data / "ui" / "Stale.qml").exists()
+
+
+def test_install_warns_when_the_app_cannot_run(home):
+    assert "qml6" not in home.run("install.sh").stderr
+    home.stubs.joinpath("qml6").unlink()
+    result = home.run("install.sh", PATH=f"{home.stubs}:/usr/bin:/bin")
+    assert result.returncode == 0
+    assert "qml6 is not installed" in result.stderr
+
+
+def test_uninstall_removes_the_settings_app(home):
+    home.run("install.sh")
+    home.run("uninstall.sh")
+    assert not (home.home / ".local/share/applications/bigscreen-remote-settings.desktop").exists()
+    assert not (home.data / "ui").exists()

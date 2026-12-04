@@ -1,9 +1,20 @@
+import asyncio
+import json
+
 import pytest
 from dbus_next import DBusError
 from dbus_next.constants import RequestNameReply
 from dbus_next.service import ServiceInterface
 
-from bigscreen_remote.adapters.dbus_api import NAME, PATH, NameTaken, RemoteInterface, serve
+from bigscreen_remote.adapters.dbus_api import (
+    NAME,
+    PATH,
+    NameTaken,
+    RemoteInterface,
+    SettingsInterface,
+    capture_timeout,
+    serve,
+)
 from bigscreen_remote.adapters.kwin import KwinApps
 from bigscreen_remote.cec.frames import Frame
 from bigscreen_remote.cec.tv import Tv
@@ -115,3 +126,83 @@ async def test_serve_raises_when_name_is_taken():
     bus.name_reply = RequestNameReply.EXISTS
     with pytest.raises(NameTaken, match="already running"):
         await serve(bus, make()[0])
+
+
+class FakeSettings:
+    def __init__(self):
+        self.applied = []
+
+    def state(self):
+        return {"buttons": [], "name": "é"}
+
+    def apply(self, command):
+        self.applied.append(command)
+        return "problem" if command.get("op") == "bad" else ""
+
+
+class FakeCapture:
+    def __init__(self):
+        self.listener = None
+        self.cancelled = 0
+
+    def capture(self, listener):
+        self.listener = listener
+
+    def cancel_capture(self):
+        self.cancelled += 1
+        self.listener = None
+
+
+def make_settings():
+    settings, router = FakeSettings(), FakeCapture()
+    return SettingsInterface(settings, router), settings, router
+
+
+def test_settings_interface_name():
+    assert make_settings()[0].name == "org.bigscreen.Remote.Settings"
+
+
+def test_get_state_is_json():
+    interface, _, _ = make_settings()
+    assert json.loads(call(interface, "GetState")) == {"buttons": [], "name": "é"}
+
+
+def test_apply_passes_the_decoded_command_and_returns_the_result():
+    interface, settings, _ = make_settings()
+    assert call(interface, "Apply", '{"op": "remove", "button": "a"}') == ""
+    assert call(interface, "Apply", '{"op": "bad"}') == "problem"
+    assert settings.applied == [{"op": "remove", "button": "a"}, {"op": "bad"}]
+
+
+def test_apply_refuses_what_is_not_json():
+    interface, settings, _ = make_settings()
+    assert call(interface, "Apply", "{nope") == "command: is not JSON"
+    assert settings.applied == []
+
+
+async def test_capture_key_returns_the_key_pressed():
+    interface, _, router = make_settings()
+    task = asyncio.ensure_future(call(interface, "CaptureKey", 5.0))
+    await asyncio.sleep(0)
+    router.listener("KEY_F7")
+    router.listener("KEY_F8")  # a late second report must not break anything
+    assert await task == "KEY_F7"
+    assert router.cancelled == 0
+
+
+async def test_capture_key_gives_up_after_the_timeout():
+    interface, _, router = make_settings()
+    assert await call(interface, "CaptureKey", 0.01) == ""
+    assert router.cancelled == 1
+
+
+@pytest.mark.parametrize(("asked", "used"), [(-5.0, 0.1), (0.0, 0.1), (5.0, 5.0), (900.0, 30.0)])
+def test_capture_timeout_is_kept_within_bounds(asked, used):
+    assert capture_timeout(asked) == used
+
+
+async def test_serve_exports_every_interface_on_the_same_path():
+    bus = FakeMessageBus()
+    interface, settings = make()[0], make_settings()[0]
+    await serve(bus, interface, settings)
+    assert bus.exported == [(PATH, interface), (PATH, settings)]

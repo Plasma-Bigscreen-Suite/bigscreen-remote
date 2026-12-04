@@ -41,6 +41,37 @@ journalctl --user -u bigscreen-remote -f      # follow the log
 systemctl --user restart bigscreen-remote
 ```
 
+## Remote Settings, the app on the TV
+
+`install.sh` adds a **Remote Settings** tile to the Bigscreen home screen. It is driven with the
+remote: arrows, OK and Back.
+
+- **Buttons.** Each button has a "press" and a "hold" action, the same in every app or different
+  per app. Pick an action from the ready-made list (open an app, media keys, lights, TV off,
+  suspend ...) or type your own command, keys or CEC command.
+- **Add a button.** Choose it, then press the button on the remote. Every button counts on that
+  screen, Back too; to cancel, wait for the countdown.
+- **Lights.** The HyperHDR, LedFx and WLED addresses the `lights` command uses.
+
+The plain press of the arrows, OK and Back cannot be changed there, so the app always stays
+usable; their hold action can. Volume buttons are shown but belong to the TV.
+
+The first save rewrites `config.toml` without the comments typed into it and keeps the file as
+it was as `config.toml.bak`. Timing, wake and sleep settings are only in the file.
+
+Add your own ready-made actions in `~/.config/bigscreen-remote/presets.toml`:
+
+```toml
+[[preset]]
+id = "kodi-movies"
+name = "Kodi: movies"
+group = "Apps"
+action = { command = ["kodi-send", "--action=ActivateWindow(videos,movies)"] }
+```
+
+`ask = "app"`, `"key"` or `"text"` makes the app ask for one and puts it where the action says
+`{app}`, `{key}` or `{text}`. The shipped list is `src/bigscreen_remote/data/presets.toml`.
+
 ## Configuration
 
 `~/.config/bigscreen-remote/config.toml`. Every setting is optional. Changes are picked up within

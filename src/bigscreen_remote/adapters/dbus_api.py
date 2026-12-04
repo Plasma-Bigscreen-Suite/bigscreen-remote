@@ -1,7 +1,11 @@
-"""The daemon's D-Bus service on the session bus, for Home Assistant bridges and scripts.
+"""The daemon's D-Bus service on the session bus.
 
-It offers CEC and the TV's state. Nothing here runs a command or takes a file path."""
+`org.bigscreen.Remote` offers CEC and the TV's state, for Home Assistant bridges and scripts.
+`org.bigscreen.Remote.Settings` is for the settings app: it reads and changes the buttons. Neither
+takes a file path; what a button runs is set through the second one."""
 
+import asyncio
+import json
 from collections.abc import Callable
 from typing import Any
 
@@ -16,6 +20,8 @@ from .kwin import KwinApps
 
 NAME = "org.bigscreen.Remote"
 PATH = "/org/bigscreen/Remote"
+SETTINGS_NAME = f"{NAME}.Settings"
+CAPTURE_MIN_S, CAPTURE_MAX_S = 0.1, 30.0
 
 
 class NameTaken(RuntimeError):
@@ -104,7 +110,45 @@ class RemoteInterface(ServiceInterface):
         }
 
 
-async def serve(bus, interface: RemoteInterface) -> None:
-    bus.export(PATH, interface)
+def capture_timeout(asked: float) -> float:
+    return min(max(asked, CAPTURE_MIN_S), CAPTURE_MAX_S)
+
+
+class SettingsInterface(ServiceInterface):
+    """`settings` answers and applies; `router` lends the next key press."""
+
+    def __init__(self, settings, router) -> None:
+        super().__init__(SETTINGS_NAME)
+        self.settings = settings
+        self.router = router
+
+    @method()
+    def GetState(self) -> "s":
+        return json.dumps(self.settings.state(), ensure_ascii=False)
+
+    @method()
+    def Apply(self, command: "s") -> "s":
+        try:
+            decoded = json.loads(command)
+        except ValueError:
+            return "command: is not JSON"
+        return self.settings.apply(decoded)
+
+    @method()
+    async def CaptureKey(self, timeout_s: "d") -> "s":
+        """The name of the next key pressed on the remote, which does nothing else; "" if none
+        is pressed in time."""
+        pressed: asyncio.Future[str] = asyncio.get_running_loop().create_future()
+        self.router.capture(lambda name: None if pressed.done() else pressed.set_result(name))
+        try:
+            return await asyncio.wait_for(pressed, capture_timeout(timeout_s))
+        except TimeoutError:
+            self.router.cancel_capture()
+            return ""
+
+
+async def serve(bus, interface: RemoteInterface, *more: ServiceInterface) -> None:
+    for exported in (interface, *more):
+        bus.export(PATH, exported)
     if await bus.request_name(NAME, NameFlag.DO_NOT_QUEUE) != RequestNameReply.PRIMARY_OWNER:
         raise NameTaken(f"{NAME} is taken on the session bus: bigscreen-remote is already running")
