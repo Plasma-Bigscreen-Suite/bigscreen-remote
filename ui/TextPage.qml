@@ -1,6 +1,6 @@
 // Asks for one line of text. Save accepts it; so does Enter on the keyboard.
 import QtQuick
-import QtQuick.Controls as QQC2
+import QtQuick.Controls.Basic as QQC2
 
 Page {
     id: page
@@ -18,46 +18,78 @@ Page {
 
     Column {
         anchors.fill: parent
-        spacing: page.app.u * 0.6
+        spacing: page.app.u * 0.7
 
         Text {
             width: parent.width
+            visible: page.help !== ""
             wrapMode: Text.Wrap
             text: page.help
-            color: "#c7d0d9"
-            font.pixelSize: page.app.u * 0.9
+            color: page.app.soft
+            font.pixelSize: page.app.u * 0.85
         }
         QQC2.TextField {
             id: field
             width: parent.width
+            height: page.app.u * 2.7
+            leftPadding: page.app.u * 0.9
+            rightPadding: page.app.u * 0.9
+            verticalAlignment: TextInput.AlignVCenter
             // Text that is already there can be saved as it is, so Save starts chosen; an empty
             // box starts chosen itself, since it has to be typed in first.
             focus: page.value === ""
             text: page.value
-            font.pixelSize: page.app.u * 1.2
+            color: page.app.ink
+            selectionColor: page.app.accent
+            selectedTextColor: "white"
+            font.pixelSize: page.app.u * 1.15
             inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
             KeyNavigation.down: saveButton
             onAccepted: page.save()
+
+            background: Rectangle {
+                radius: page.app.u * 0.45
+                color: page.app.card
+                border.width: field.activeFocus ? 3 : 1
+                border.color: field.activeFocus ? page.app.accent : page.app.line
+            }
         }
         // The on-screen keyboard takes OK while the text box is chosen, so saving needs a
         // button of its own that the remote can move to.
         Rectangle {
             id: saveButton
-            width: page.app.u * 9
-            height: page.app.u * 2.3
-            radius: page.app.u * 0.3
+            width: page.app.u * 8
+            height: page.app.u * 2.4
+            radius: page.app.u * 0.45
             focus: page.value !== ""
-            color: activeFocus ? "#2f7fd6" : "#1c232b"
+            color: page.app.card
+            border.width: 1
+            border.color: page.app.line
             KeyNavigation.up: field
             Keys.onReturnPressed: page.save()
             Keys.onEnterPressed: page.save()
             Keys.onSpacePressed: page.save()
 
+            Rectangle {
+                anchors.fill: parent
+                radius: parent.radius
+                opacity: saveButton.activeFocus ? 1 : 0
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: page.app.accent }
+                    GradientStop { position: 1; color: page.app.accentDeep }
+                }
+
+                Behavior on opacity {
+                    NumberAnimation { duration: 110 }
+                }
+            }
             Text {
                 anchors.centerIn: parent
                 text: "Save"
-                color: "white"
-                font.pixelSize: page.app.u * 1.1
+                color: saveButton.activeFocus ? "white" : page.app.ink
+                font.pixelSize: page.app.u * 1.05
+                font.weight: Font.Medium
             }
             MouseArea {
                 anchors.fill: parent
