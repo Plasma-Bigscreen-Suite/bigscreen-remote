@@ -14,4 +14,6 @@ Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 NoNewPrivileges=true
 
 [Install]
-WantedBy=graphical-session.target
+# Plasma does not always manage to stop graphical-session.target at logout, and a target that
+# never stopped starts nothing at the next login. plasma-workspace.target does stop and start.
+WantedBy=graphical-session.target plasma-workspace.target

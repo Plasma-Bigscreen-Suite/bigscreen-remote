@@ -213,7 +213,7 @@ def test_unit_file_settings():
         "Restart=on-failure",
         "NoNewPrivileges=true",
         "PartOf=graphical-session.target",
-        "WantedBy=graphical-session.target",
+        "WantedBy=graphical-session.target plasma-workspace.target",
         "ExecStart=%h/.local/share/bigscreen-remote/venv/bin/bigscreen-remote run",
         "ExecReload=/bin/kill -HUP $MAINPID",
     ):

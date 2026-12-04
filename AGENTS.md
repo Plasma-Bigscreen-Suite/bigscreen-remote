@@ -132,6 +132,13 @@ systemd skips it. `uninstall.sh` removes the drop-in. The cost is Bigscreen's ga
   2026-12-04 (`docs/verification.md`, "Results on the TV"). Still to do: suspend and resume,
   unplugging the receiver, `kill -9`, the TV's own remote, per-app bindings, a login with the
   input handler's drop-in in place, and a full `capture-cec.sh` session.
+- After a logout and login on 2026-12-04 the service was not started again, so the remote was a
+  plain keyboard until a reboot: `graphical-session.target` had failed to stop, so logging in
+  started nothing it wants. The unit is now also wanted by `plasma-workspace.target`; a logout
+  and login with that unit has not been tried.
+- Suspend and resume, unplugging the receiver and a full CEC session worked for the owner on
+  2026-12-04 (the full session was not saved as a fixture). The second spare button showed up
+  as `KEY_HOMEPAGE`, the only key seen besides arrows while a listener ran; not confirmed.
 - LedFx did not answer on `localhost:8888` on the TV, so the lights cycle logs an error for it.
 
 - The key name of the second spare button on the remote. `KEY_COMPOSE` is confirmed for one.
