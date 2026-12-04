@@ -8,7 +8,10 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from . import keycodes
+from dbus_next.aio import MessageBus
+from dbus_next.constants import BusType
+
+from . import keycodes, settings_app
 from .adapters.evdev_io import EvdevIO
 from .config import ConfigError, DeviceConfig, load
 from .daemon import Daemon
@@ -33,11 +36,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     keys = commands.add_parser("keys", help="print the key name of each button pressed on the remote")
     keys.add_argument("--config", type=Path, help="config file, for the remote's USB ID")
     keys.add_argument("--count", type=int, help="stop after this many presses")
+    settings = commands.add_parser("settings", help="open the Remote Settings app, or bring it back")
+    settings.add_argument("--close", action="store_true", help="close the app instead")
     args = parser.parse_args(argv)
 
     if args.command == "check-config":
         path = args.path or default_config_path()
         return _guarded(path, lambda: _check(path))
+    if args.command == "settings":
+        return _guarded(settings_app.main_qml(), lambda: _settings(args.close))
     path = args.config or default_config_path()
     if args.command == "keys":
         return _guarded(path, lambda: _listen(path, args.count))
@@ -62,6 +69,38 @@ def _guarded(path: Path, action) -> int:
         print(f"bigscreen-remote: {error}", file=sys.stderr)
         return 1
     return 0
+
+
+async def session_bus():
+    return await MessageBus(bus_type=BusType.SESSION).connect()
+
+
+def _settings(close: bool) -> None:
+    main = settings_app.main_qml()
+    open_now = settings_app.running(main)
+    if close:
+        settings_app.close(open_now)
+        return
+    if open_now:
+        if asyncio.run(_bring_back()):
+            return
+        # It cannot be brought to the front, so it would only be in the way of the new copy.
+        settings_app.close(open_now)
+    try:
+        os.execvp("qml6", ["qml6", str(main)])
+    except FileNotFoundError:
+        raise RuntimeError("qml6 is not installed, so the Remote Settings app cannot open") from None
+
+
+async def _bring_back() -> bool:
+    try:
+        bus = await session_bus()
+    except Exception:
+        return False
+    try:
+        return await settings_app.bring_back(bus)
+    finally:
+        bus.disconnect()
 
 
 def _check(path: Path) -> None:

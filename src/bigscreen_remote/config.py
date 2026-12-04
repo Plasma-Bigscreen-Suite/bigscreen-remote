@@ -378,7 +378,6 @@ def parse(text: str) -> Config:
             errors.append(f"volume.{name}: {keycodes.name(code)} is already used by {used[code]}")
         else:
             used[code] = f"volume.{name}"
-    volume_codes = set(used)
 
     s = section("wake")
     wake = WakeConfig(
@@ -406,9 +405,7 @@ def parse(text: str) -> Config:
         button = _button(name, table, errors)
         if button is None:
             continue
-        if button.key in volume_codes:
-            errors.append(f"buttons.{name}.key: {keycodes.name(button.key)} is a volume key")
-        elif button.key in buttons:
+        if button.key in buttons:
             other = buttons[button.key].name
             errors.append(
                 f"buttons.{name}.key: {keycodes.name(button.key)} is already used by buttons.{other}"

@@ -38,6 +38,7 @@ src/bigscreen_remote/
   presets.py    ready-made actions for the settings app; data/presets.toml, data/defaults.toml
   apps.py       installed applications, from desktop files
   settings.py   what the settings app reads and changes; validates, then replaces config.toml
+  settings_app.py  what the app's tile runs: opens the app, or has KWin bring back the open copy
   router.py     key decision state machine (no I/O, time injected)
   cec/          frames (codec), client (cec-client supervisor), tv (TV model)
   adapters/     evdev_io, kwin, dbus_api, sleep
@@ -52,6 +53,7 @@ ui/             the Remote Settings app: QML run by qml6, no rules of its own (o
 contrib/lights  the house's ambient-light script (outside the package and the coverage gate)
 scripts/        capture-cec.sh (record cec-client output), smoke-tv.sh (inspect a live install)
 install.sh uninstall.sh
+get.sh          the one-line install: downloads the latest release and runs its install.sh
 ```
 
 ## Commands

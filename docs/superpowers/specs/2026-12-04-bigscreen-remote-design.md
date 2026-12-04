@@ -180,8 +180,11 @@ tap = { cec = "tx 15:44:41" }
 - A button has `global`, or `apps` (with optional `default`), never both. Violations fail the
   load: `buttons.star: has a global binding, so it cannot also have per-app bindings (remove
   "global" or remove "apps"/"default")`.
-- A locally bound button pressed in an app with no entry and no `default` does nothing.
-- Two buttons may not claim the same key; a programmable key may not also be a volume key.
+- Where nothing is set, a key does what it normally does (passed on, or volume for a volume key):
+  a locally bound button pressed in an app with no entry and no `default`, and the short press of
+  a button with only `hold`. (Changed on 2026-12-04; such presses used to do nothing.)
+- Two buttons may not claim the same key. A volume key may be a button too; it changes the volume
+  wherever the button sets nothing. (Changed on 2026-12-04; it used to be refused.)
 - App ID is the focused window's desktop file name, falling back to its resource class, exactly
   as the bridge's `monitor.js` reports them. If the app ID is unknown (KWin script not loaded
   yet), only `default` applies.

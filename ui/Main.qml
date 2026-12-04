@@ -1,7 +1,7 @@
 // Remote Settings: change what the remote's buttons do, from the couch.
 // Run with: qml6 Main.qml
 import QtQuick
-import QtQuick.Controls as QQC2
+import QtQuick.Controls.Basic as QQC2
 import QtQuick.Window
 
 Window {
@@ -16,8 +16,17 @@ Window {
     readonly property string shot: args.indexOf("--shot") >= 0 ? args[args.indexOf("--shot") + 1] : ""
     readonly property string startPage: args.indexOf("--page") >= 0 ? args[args.indexOf("--page") + 1] : ""
 
+    // The colours every page draws with.
+    readonly property color ink: "#f2f5f9"
+    readonly property color soft: "#93a1b3"
+    readonly property color card: "#18202c"
+    readonly property color line: "#2a3647"
+    readonly property color accent: "#4a94ff"
+    readonly property color accentDeep: "#2f6fe0"
+    readonly property color alarm: "#ff8a80"
+
     title: "Remote Settings"
-    color: "#0f1419"
+    color: "#0c1017"
     width: 1920
     height: 1080
     visible: true
@@ -38,9 +47,16 @@ Window {
         return key.replace(/^KEY_/, "");
     }
 
+    // What a key does where nothing is set for it.
+    function normal(volumeKey) {
+        return volumeKey ? "Volume, as normal" : "Works as normal";
+    }
+
+    function seconds(ms) {
+        return (ms / 1000) + (ms === 1000 ? " second" : " seconds");
+    }
+
     function summary(button) {
-        if (button.locked === "volume")
-            return "Handled by the TV";
         if (button.mode === "apps")
             return "Different per app";
         const scope = button.scopes[0];
@@ -49,7 +65,7 @@ Window {
             parts.push("Press: " + scope.tap.label);
         if (scope.hold)
             parts.push("Hold: " + scope.hold.label);
-        return parts.join("    ");
+        return parts.join("    ") || normal(button.role === "volume");
     }
 
     function confirm(title, detail, yes, proceed) {
@@ -79,7 +95,11 @@ Window {
 
     Rectangle {
         anchors.fill: parent
-        color: window.color
+        gradient: Gradient {
+            GradientStop { position: 0; color: "#162030" }
+            GradientStop { position: 0.6; color: "#0e131b" }
+            GradientStop { position: 1; color: "#0a0d12" }
+        }
     }
 
     QQC2.StackView {
@@ -87,13 +107,19 @@ Window {
         anchors.fill: parent
         focus: true
         initialItem: buttonsPage
-        pushEnter: null
+        pushEnter: fadeIn
         pushExit: null
-        popEnter: null
+        popEnter: fadeIn
         popExit: null
-        replaceEnter: null
+        replaceEnter: fadeIn
         replaceExit: null
         onCurrentItemChanged: if (currentItem) currentItem.forceActiveFocus()
+    }
+
+    Transition {
+        id: fadeIn
+
+        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 140; easing.type: Easing.OutCubic }
     }
 
     Component {
@@ -104,16 +130,24 @@ Window {
             title: "Remote buttons"
             hint: "OK: open    Back: close"
             entries: {
-                const rows = backend.state.buttons.map(button => ({
+                const rows = backend.state.buttons.map((button, index) => ({
+                    section: index === 0 ? "Your buttons" : "",
                     title: button.name,
                     detail: window.summary(button),
                     note: window.keyLabel(button.key),
-                    enabled: button.locked !== "volume",
-                    run: () => window.openButton(button.name, "")
+                    run: () => window.openButton(button.name, button.saved === false ? button.key : "")
                 }));
-                rows.push({ title: "Add a button", detail: "Press any button on the remote to set it up", run: () => window.open(capturePage) });
+                rows.push({ section: "More", title: "Add a button", detail: "Press any button on the remote to set it up", run: () => window.open(capturePage) });
+                rows.push({ title: "Timing", detail: "How long a hold is, and how fast the volume moves", run: () => window.open(timingPage) });
                 rows.push({ title: "Lights", detail: "Addresses of HyperHDR, LedFx and WLED", run: () => window.open(lightsPage) });
                 rows.push({
+                    title: "About",
+                    detail: "Version " + (backend.state.version || "unknown"),
+                    note: backend.updateAvailable ? "Update available" : "",
+                    run: () => window.open(aboutPage)
+                });
+                rows.push({
+                    danger: true,
                     title: "Reset every button",
                     detail: "Back to how a new install starts",
                     run: () => window.confirm("Reset every button?", "Buttons you added are removed.", "Reset", () => window.apply({ op: "reset_all" }, () => stack.pop()))
@@ -134,9 +168,24 @@ Window {
             readonly property var button: backend.button(name)
             readonly property string key: button ? button.key : draftKey
             readonly property bool navigation: window.navigationKeys.indexOf(key) >= 0
+            readonly property bool volumeKey: backend.state.buttons.some(other => other.key === key && other.role === "volume")
 
-            title: name + "  (" + window.keyLabel(key) + ")"
-            onButtonChanged: if (!button && !draftKey && QQC2.StackView.status === QQC2.StackView.Active) window.goBack()
+            title: name
+            badge: window.keyLabel(key)
+            // Once the button is gone (removed, reset away, or its last action taken off), so is
+            // this page: back to the list. A button that is being set up has not existed yet.
+            property bool existed: false
+
+            function leaveIfGone() {
+                if (button)
+                    existed = true;
+                else if ((existed || !draftKey) && QQC2.StackView.status === QQC2.StackView.Active)
+                    stack.pop(null);
+            }
+
+            onButtonChanged: leaveIfGone()
+            Component.onCompleted: leaveIfGone()
+            QQC2.StackView.onActivated: leaveIfGone()
 
             function pick(scope, slot, current) {
                 window.open(actionPage, { button: name, key: key, scope: scope, slot: slot, current: current, returnTo: page });
@@ -152,24 +201,24 @@ Window {
                 const perApp = button && button.mode === "apps";
                 for (const scope of scopes) {
                     rows.push({
+                        section: scope.title,
                         title: "Press",
-                        detail: navigation ? "Works as normal" : (scope.tap ? scope.tap.label : "Not set"),
-                        note: scope.title,
+                        detail: scope.tap && !navigation ? scope.tap.label : window.normal(volumeKey),
                         enabled: !navigation,
                         run: () => page.pick(scope.scope, "tap", scope.tap)
                     });
                     rows.push({
                         title: "Hold",
-                        detail: scope.hold ? scope.hold.label : "Not set",
-                        note: scope.title,
+                        detail: scope.hold ? scope.hold.label : (scope.tap && !navigation ? "Nothing extra" : window.normal(volumeKey)),
                         run: () => page.pick(scope.scope, "hold", scope.hold)
                     });
                     if (scope.scope.startsWith("app:"))
-                        rows.push({ title: "Remove " + scope.title, note: scope.title, run: () => window.apply({ op: "remove_scope", button: name, scope: scope.scope }) });
+                        rows.push({ danger: true, title: "Remove " + scope.title, run: () => window.apply({ op: "remove_scope", button: name, scope: scope.scope }) });
                 }
                 const first = navigation ? "hold" : "tap";
                 if (perApp || !button)
                     rows.push({
+                        section: "This button",
                         title: perApp ? "Add an app" : "Set it for one app only",
                         detail: "The button gets its own actions while that app is open",
                         run: () => page.pickApp(app => {
@@ -180,6 +229,7 @@ Window {
                 if (!button)
                     return rows;
                 rows.push({
+                    section: perApp ? "" : "This button",
                     title: perApp ? "Make it the same in every app" : "Make it different per app",
                     detail: perApp ? "Keeps what it does in every other app" : "What it does now becomes \"in every other app\"",
                     run: () => window.apply({ op: "set_mode", button: name, mode: perApp ? "global" : "apps" })
@@ -198,8 +248,9 @@ Window {
                         })
                     })
                 });
-                rows.push({ title: "Reset this button", detail: "Back to what a new install does with it", run: () => window.apply({ op: "reset", button: name }) });
+                rows.push({ danger: true, title: "Reset this button", detail: "Back to what a new install does with it", run: () => window.apply({ op: "reset", button: name }) });
                 rows.push({
+                    danger: true,
                     title: "Remove this button",
                     detail: "It works as a normal key again",
                     run: () => window.confirm("Remove " + name + "?", "It works as a normal key again.", "Remove", () => window.apply({ op: "remove", button: name }, () => stack.pop(null)))
@@ -255,18 +306,20 @@ Window {
             }
 
             entries: {
-                const rows = backend.state.presets.map(preset => ({
+                const rows = backend.state.presets.map((preset, index, presets) => ({
+                    section: index === 0 || presets[index - 1].group !== preset.group ? preset.group : "",
                     title: preset.name,
-                    note: preset.group,
-                    detail: current && current.preset === preset.id ? "Chosen now: " + current.label : "",
+                    note: current && current.preset === preset.id ? "Chosen now" : "",
+                    detail: current && current.preset === preset.id && current.label !== preset.name ? current.label : "",
                     run: () => page.choose(preset)
                 }));
-                const chosen = kind => current && current.custom === kind ? "Chosen now: " + current.text : "";
-                rows.push({ title: "Run a command", note: "Custom", detail: chosen("command"), run: () => page.custom("command", "Run a command", "The program and its arguments, such as: kodi --fullscreen") });
-                rows.push({ title: "Press keys", note: "Custom", detail: chosen("keys"), run: () => page.custom("keys", "Press keys", "Key names pressed together, such as: LEFTCTRL F") });
-                rows.push({ title: "Send a CEC command", note: "Custom", detail: chosen("cec"), run: () => page.custom("cec", "Send a CEC command", "One of on, standby, as, volup, voldown, mute, or a frame such as: tx 10:36") });
+                const chosen = kind => current && current.custom === kind ? current.text : "";
+                const mark = kind => current && current.custom === kind ? "Chosen now" : "";
+                rows.push({ section: "Custom", title: "Run a command", note: mark("command"), detail: chosen("command"), run: () => page.custom("command", "Run a command", "The program and its arguments, such as: kodi --fullscreen") });
+                rows.push({ title: "Press keys", note: mark("keys"), detail: chosen("keys"), run: () => page.custom("keys", "Press keys", "Key names pressed together, such as: LEFTCTRL F") });
+                rows.push({ title: "Send a CEC command", note: mark("cec"), detail: chosen("cec"), run: () => page.custom("cec", "Send a CEC command", "One of on, standby, as, volup, voldown, mute, or a frame such as: tx 10:36") });
                 if (current)
-                    rows.push({ title: "Remove this action", detail: slot === "tap" ? "Pressing does nothing of its own" : "Holding does nothing of its own", run: () => page.send(null) });
+                    rows.push({ danger: true, title: "Remove this action", detail: slot === "tap" ? "Pressing does nothing of its own" : "Holding does nothing of its own", run: () => page.send(null) });
                 return rows;
             }
         }
@@ -297,7 +350,7 @@ Window {
 
             entries: [
                 { title: "Cancel", run: () => window.goBack() },
-                { title: yes, detail: detail, run: () => proceed() }
+                { danger: true, title: yes, detail: detail, run: () => proceed() }
             ]
         }
     }
@@ -325,9 +378,8 @@ Window {
                 const existing = backend.state.buttons.find(button => button.key === key);
                 if (key === "") {
                     window.goBack();
-                } else if (existing && existing.locked === "volume") {
-                    backend.problem = "Volume buttons are handled by the TV and cannot be changed here.";
-                    window.goBack();
+                } else if (existing && existing.saved === false) {
+                    stack.replace(page, buttonPage, { app: window, name: existing.name, draftKey: key });
                 } else if (existing) {
                     stack.replace(page, buttonPage, { app: window, name: existing.name });
                 } else {
@@ -356,14 +408,56 @@ Window {
                 onTriggered: page.remaining -= 1
             }
 
-            Text {
+            Column {
                 anchors.centerIn: parent
                 width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
-                text: "Press the button you want to set up.\n\n" + page.remaining
-                color: "white"
-                font.pixelSize: window.u * 1.6
+                spacing: window.u * 1.4
+
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: window.u * 7
+                    height: width
+                    radius: width / 2
+                    color: window.card
+                    border.width: window.u * 0.22
+                    border.color: window.accent
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: page.remaining
+                        color: window.ink
+                        font.pixelSize: window.u * 3
+                        font.weight: Font.DemiBold
+                    }
+                }
+                Text {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    text: "Press the button you want to set up"
+                    color: window.ink
+                    font.pixelSize: window.u * 1.3
+                }
+                // Runs out as the time does.
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: window.u * 14
+                    height: window.u * 0.22
+                    radius: height / 2
+                    color: window.line
+
+                    Rectangle {
+                        height: parent.height
+                        radius: parent.radius
+                        color: window.accent
+                        width: parent.width
+
+                        NumberAnimation on width {
+                            to: 0
+                            duration: 15000
+                        }
+                    }
+                }
             }
         }
     }
@@ -403,7 +497,117 @@ Window {
         }
     }
 
-    // For checking the app without a person at the TV: --page lights|button:NAME|action:NAME|add, --shot FILE.
+    Component {
+        id: aboutPage
+
+        Page {
+            title: "About"
+            hint: "Back: go back"
+
+            Column {
+                anchors.fill: parent
+                spacing: window.u * 0.9
+
+                Text {
+                    text: "Bigscreen Remote " + (backend.state.version || "")
+                    color: window.ink
+                    font.pixelSize: window.u * 1.2
+                }
+                Text {
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    text: backend.updateAvailable ? "Version " + backend.latest + " is out." : (backend.latest ? "This is the latest version." : "Could not check for a newer version.")
+                    color: backend.updateAvailable ? window.accent : window.soft
+                    font.pixelSize: window.u * 0.95
+                }
+                Text {
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    text: "To install the latest version, run this in a terminal on this computer. Your buttons are kept."
+                    color: window.soft
+                    font.pixelSize: window.u * 0.85
+                }
+                Rectangle {
+                    width: parent.width
+                    height: command.implicitHeight + window.u * 1.2
+                    radius: window.u * 0.45
+                    color: window.card
+                    border.width: 1
+                    border.color: window.line
+
+                    Text {
+                        id: command
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: window.u * 0.8
+                        width: parent.width - window.u * 1.6
+                        wrapMode: Text.WrapAnywhere
+                        text: "curl -fsSL https://raw.githubusercontent.com/shreyasajj/bigscreen-remote/main/get.sh | sh"
+                        color: window.ink
+                        font.family: "monospace"
+                        font.pixelSize: window.u * 0.72
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: timingPage
+
+        MenuPage {
+            id: page
+
+            readonly property var timing: backend.state.timing
+
+            title: "Timing"
+
+            function range(from, to, step) {
+                const values = [];
+                for (let value = from; value <= to; value += step)
+                    values.push(value);
+                return values;
+            }
+
+            function pick(name, title, values) {
+                window.open(choicePage, {
+                    title: title,
+                    values: values,
+                    current: timing[name],
+                    chosen: value => window.apply({ op: "set_timing", name: name, value: value }, ok => {
+                        if (ok)
+                            stack.pop(page);
+                    })
+                });
+            }
+
+            entries: [
+                { section: "Every button", title: "Hold", note: window.seconds(timing.hold_ms), detail: "How long a button is kept down before it counts as held", run: () => page.pick("hold_ms", "Hold", page.range(300, 1500, 100)) },
+                { section: "Volume", title: "Wait before repeating", note: window.seconds(timing.ramp_delay_ms), detail: "How long a volume button is held before the volume keeps moving", run: () => page.pick("ramp_delay_ms", "Wait before repeating", page.range(200, 1000, 100)) },
+                { title: "Repeat every", note: window.seconds(timing.ramp_period_ms), detail: "Longer is slower, and stops sooner after you let go", run: () => page.pick("ramp_period_ms", "Repeat every", page.range(100, 800, 50)) }
+            ]
+        }
+    }
+
+    Component {
+        id: choicePage
+
+        MenuPage {
+            property var values: []
+            property int current: 0
+            property var chosen: null
+            // The value in the file is offered too, when it is not one of the usual ones.
+            readonly property var offered: values.indexOf(current) >= 0 ? values : values.concat([current]).sort((a, b) => a - b)
+
+            startIndex: Math.max(0, offered.indexOf(current))
+            entries: offered.map(value => ({
+                title: window.seconds(value),
+                note: value === current ? "Chosen now" : "",
+                run: () => chosen(value)
+            }))
+        }
+    }
+
+    // For checking the app without a person at the TV: --page lights|timing|about|button:NAME|action:NAME|add, --shot FILE.
     Timer {
         interval: 700
         running: window.startPage !== ""
@@ -411,6 +615,10 @@ Window {
             const [kind, name] = window.startPage.split(":");
             if (kind === "lights")
                 window.open(lightsPage);
+            else if (kind === "timing")
+                window.open(timingPage);
+            else if (kind === "about")
+                window.open(aboutPage);
             else if (kind === "button")
                 window.openButton(name, "");
             else if (kind === "action")
