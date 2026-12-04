@@ -166,7 +166,20 @@ Window {
 
             title: name
             badge: window.keyLabel(key)
-            onButtonChanged: if (!button && !draftKey && QQC2.StackView.status === QQC2.StackView.Active) window.goBack()
+            // Once the button is gone (removed, reset away, or its last action taken off), so is
+            // this page: back to the list. A button that is being set up has not existed yet.
+            property bool existed: false
+
+            function leaveIfGone() {
+                if (button)
+                    existed = true;
+                else if ((existed || !draftKey) && QQC2.StackView.status === QQC2.StackView.Active)
+                    stack.pop(null);
+            }
+
+            onButtonChanged: leaveIfGone()
+            Component.onCompleted: leaveIfGone()
+            QQC2.StackView.onActivated: leaveIfGone()
 
             function pick(scope, slot, current) {
                 window.open(actionPage, { button: name, key: key, scope: scope, slot: slot, current: current, returnTo: page });
