@@ -5,6 +5,7 @@
 #   ./install.sh --no-start   install only
 #   ./install.sh --source DIR install the package from DIR instead of this script's folder
 #   ./install.sh --package FILE  install the package from this wheel (get.sh passes a release's)
+#   ./install.sh --no-auto-update  do not look for a newer release once a day
 #
 # Nothing here runs sudo. Re-running upgrades in place and never overwrites the config.
 set -eu
@@ -12,12 +13,14 @@ set -eu
 source_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 start=1
 package=
+auto_update=1
 while [ $# -gt 0 ]; do
     case "$1" in
         --source) [ $# -ge 2 ] || { echo "--source needs a folder" >&2; exit 2; }; source_dir=$2; shift ;;
         --no-start) start=0 ;;
         --package) [ $# -ge 2 ] || { echo "--package needs a file" >&2; exit 2; }; package=$2; shift ;;
-        -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
+        --no-auto-update) auto_update=0 ;;
+        -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
         *) echo "Unknown option: $1" >&2; exit 2 ;;
     esac
     shift
@@ -75,6 +78,9 @@ fi
 cp "$source_dir/contrib/lights/lights.py" "$bin/lights"
 chmod 755 "$bin/lights"
 cp "$source_dir/systemd/bigscreen-remote.service" "$units/bigscreen-remote.service"
+# The nightly update: a timer runs "bigscreen-remote update", which runs this copy of get.sh.
+cp "$source_dir/systemd/bigscreen-remote-update.service" "$source_dir/systemd/bigscreen-remote-update.timer" "$units/"
+cp "$source_dir/get.sh" "$data/get.sh"
 
 # The settings app: QML run by qml6, shown as a tile on the Bigscreen home screen. The tile runs
 # "bigscreen-remote settings", which brings back the copy that is open instead of starting another.
@@ -127,6 +133,13 @@ if [ -n "$old" ]; then
 fi
 
 if [ "$start" -eq 1 ]; then
+    if [ "$auto_update" -eq 1 ]; then
+        systemctl --user enable --now bigscreen-remote-update.timer
+        echo "Bigscreen Remote installs new versions by itself, at night. Turn that off with:"
+        echo "    systemctl --user disable --now bigscreen-remote-update.timer"
+    else
+        systemctl --user disable --now bigscreen-remote-update.timer 2>/dev/null || true
+    fi
     systemctl --user enable bigscreen-remote.service
     systemctl --user restart bigscreen-remote.service
     echo "Started. Follow it with: journalctl --user -u bigscreen-remote -f"

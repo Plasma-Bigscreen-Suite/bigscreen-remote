@@ -39,6 +39,7 @@ src/bigscreen_remote/
   apps.py       installed applications, from desktop files
   settings.py   what the settings app reads and changes; validates, then replaces config.toml
   settings_app.py  what the app's tile runs: opens the app, or has KWin bring back the open copy
+  update.py     the nightly update: runs get.sh when a newer release is out
   router.py     key decision state machine (no I/O, time injected)
   cec/          frames (codec), client (cec-client supervisor), tv (TV model)
   adapters/     evdev_io, kwin, dbus_api, sleep
