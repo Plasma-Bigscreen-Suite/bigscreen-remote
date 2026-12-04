@@ -307,7 +307,7 @@ Window {
         Page {
             id: page
 
-            property int left: 15
+            property int remaining: 15
 
             title: "Add a button"
             hint: "Every button counts here, Back too. To cancel, wait."
@@ -337,13 +337,13 @@ Window {
                 }
             }
 
-            Component.onCompleted: backend.captureKey(left, pressed)
+            Component.onCompleted: backend.captureKey(remaining, pressed)
 
             Timer {
                 interval: 1000
-                running: page.left > 0
+                running: page.remaining > 0
                 repeat: true
-                onTriggered: page.left -= 1
+                onTriggered: page.remaining -= 1
             }
 
             Text {
@@ -351,7 +351,7 @@ Window {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
-                text: "Press the button you want to set up.\n\n" + page.left
+                text: "Press the button you want to set up.\n\n" + page.remaining
                 color: "white"
                 font.pixelSize: window.u * 1.6
             }
