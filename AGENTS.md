@@ -106,9 +106,10 @@ In `shreyasajj/ha-bigscreen-bridge`:
 
 On GitHub:
 
-- [ ] Run `shreyasajj/ci`'s `scripts/setup_repo.py shreyasajj/bigscreen-remote` (dry run first,
-      then `--apply`) with `CI_APP_ID` and `CI_APP_PRIVATE_KEY_FILE` set, for the ruleset,
-      auto-merge and the Dependabot secrets.
+- [x] `shreyasajj/ci`'s `scripts/setup_repo.py shreyasajj/bigscreen-remote --apply`, run on
+      2026-12-04: auto-merge, the ruleset, secret scanning and CodeQL default setup.
+- [ ] Run it again with `CI_APP_ID` and `CI_APP_PRIVATE_KEY_FILE` set; without them it skipped
+      the two app secrets for Actions and Dependabot.
 
 ## Bigscreen's input handler
 
