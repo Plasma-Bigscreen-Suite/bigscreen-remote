@@ -1,0 +1,102 @@
+# Bigscreen Remote: notes for agents
+
+A user-level daemon for a Plasma Bigscreen TV PC. It grabs a USB air remote, passes keys through,
+sends volume over HDMI-CEC, runs programmable buttons, wakes the TV on any press and owns the CEC
+adapter. Design: `docs/superpowers/specs/2026-12-04-bigscreen-remote-design.md`. Plan:
+`docs/superpowers/plans/2026-12-04-bigscreen-remote.md`.
+
+## Rules
+
+- Use conventional commit messages (`feat:`, `fix:`, `docs:` ...); they drive releases.
+- Never mention Claude, Claude Code or Anthropic in commits, pull requests, code or docs. Do not add
+  `Co-Authored-By` lines or "Generated with" lines.
+- Third-party actions are pinned to a full commit SHA and run on node24.
+- Reporting stays read-only: report jobs read and comment, they never change the repository.
+- Python `>=3.12`: the TV runs 3.12.3. No syntax or standard library newer than 3.12.
+- Runtime dependencies are `evdev` (Linux only) and `dbus-next==0.2.3`. Add nothing else.
+- `import evdev` appears only in `src/bigscreen_remote/adapters/evdev_io.py`, inside functions.
+  Everything else must import and run on macOS.
+- Test first. Every behaviour has a test that failed before its code was written.
+- 100% line coverage of `src/bigscreen_remote`, combined over `tests/unit` and `tests/component`;
+  CI gates it. No `# pragma: no cover` except on `if __name__ == "__main__":`.
+- Tests need no hardware, no D-Bus session and no `/dev/uinput`. Fake the evdev, uinput, CEC and
+  KWin layers (`tests/fakes.py`, `tests/fixtures/`).
+- No root at runtime, and no script runs `sudo`. No network listener.
+- The daemon must fail open: a failure in CEC, KWin, D-Bus or the config leaves the remote working
+  as a plain keyboard. A key forwarded as pressed is always released, exactly once.
+- The CI workflows come from `shreyasajj/ci` at `@latest`. Change shared behaviour there, not here.
+
+## Layout
+
+```
+src/bigscreen_remote/
+  keycodes.py   name <-> code table (no evdev import)
+  ports.py      Protocols and small shared types
+  actions.py    action specs, parser registry, ActionRunner
+  config.py     TOML -> frozen dataclasses, validation
+  router.py     key decision state machine (no I/O, time injected)
+  cec/          frames (codec), client (cec-client supervisor), tv (TV model)
+  adapters/     evdev_io, kwin, dbus_api, sleep
+  kwin/         active-app.js, the KWin script
+  daemon.py     wiring, signals, reload
+  cli.py        run, check-config, keys
+tests/unit       pure logic, with fakes and a fake clock
+tests/component  adapters, the daemon end to end, the installer
+config/ systemd/ udev/ contrib/ scripts/ install.sh uninstall.sh
+```
+
+## Commands
+
+```
+pip install -e ".[test]"
+python -m pytest                                  # everything
+python -m pytest --cov --cov-report=term-missing  # must report 100%
+ruff check . && ruff format --check .
+```
+
+## Changes needed outside this repository
+
+Nothing here is done by this repository's code or CI. Tick each when it is done.
+
+On the TV, as root (the SSH user has no passwordless sudo):
+
+- [ ] `sudo systemctl disable --now cec-remote.service cec.service`
+- [ ] `sudo rm /etc/systemd/system/cec-remote.service /etc/systemd/system/cec.service
+      /usr/local/bin/cec-remote.py /usr/lib/systemd/system-sleep/cec-tv /run/cec.fifo`
+- [ ] `sudo systemctl daemon-reload`
+
+The daemon cannot grab the remote while `cec-remote.py` holds it, and cannot open the CEC adapter
+while anything else has `/dev/ttyACM0` locked.
+
+On the TV, as the desktop user:
+
+- [ ] Stop and disable `remote-lights.service`, remove `~/.local/bin/remote-lights.py` (its job
+      moves to `contrib/lights/lights.py`, bound in the config).
+- [ ] Turn off Bigscreen's own CEC (`cecEnabled`), so `plasma-bigscreen-inputhandler` releases the
+      adapter. `install.sh` does this.
+- [ ] `keyd` is installed but inactive, with a config for the same remote (`/etc/keyd/default.conf`).
+      Leave it disabled or remove it.
+
+In `shreyasajj/bigscreen-bridge`:
+
+- [ ] Add an optional adapter that forwards TV power, active source and volume to
+      `org.bigscreen.Remote` on the session bus when that name is present. The bridge must keep
+      working without it.
+- [ ] Update `docs/phase-power-priority-plan.md`: it says Home Assistant owns CEC through its own
+      integration. Home Assistant has no path to the bus; this daemon owns the adapter.
+
+In `shreyasajj/ha-bigscreen-bridge`:
+
+- [ ] Expose TV power, active source and volume from the bridge's new adapter.
+- [ ] Remove any reliance on a separate Home Assistant CEC integration for this TV.
+
+On GitHub:
+
+- [ ] Run `shreyasajj/ci`'s `scripts/setup_repo.py shreyasajj/bigscreen-remote` (dry run first,
+      then `--apply`) with `CI_APP_ID` and `CI_APP_PRIVATE_KEY_FILE` set, for the ruleset,
+      auto-merge and the Dependabot secrets.
+
+## Open items
+
+- The key name of the second spare button on the remote. `KEY_COMPOSE` is confirmed for one.
+  Find the other with `bigscreen-remote keys` once the old root service is stopped.

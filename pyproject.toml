@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bigscreen-remote"
+version = "0.1.0"
+description = "Air remote daemon for KDE Plasma Bigscreen: key pass-through, CEC volume and wake, programmable buttons"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["evdev>=1.7; sys_platform == 'linux'", "dbus-next==0.2.3"]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "pytest-asyncio>=0.24", "pytest-cov>=6", "ruff==0.17.6"]
+
+[project.scripts]
+bigscreen-remote = "bigscreen_remote.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+bigscreen_remote = ["kwin/*.js"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.coverage.run]
+source = ["src/bigscreen_remote"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = ["if __name__ == .__main__.:"]
+
+[tool.ruff]
+line-length = 110
+extend-exclude = ["docs"]
+
+[tool.ruff.lint]
+# Errors, pyflakes, whitespace, import order, likely bugs, outdated syntax,
+# simplifications, Ruff's own checks and blocking calls in async code.
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "ASYNC"]
