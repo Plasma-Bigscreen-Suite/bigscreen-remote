@@ -25,16 +25,20 @@ keyboard.
 ## Install
 
 ```sh
-git clone https://github.com/shreyasajj/bigscreen-remote.git
-cd bigscreen-remote
-./install.sh
+curl -fsSL https://raw.githubusercontent.com/shreyasajj/bigscreen-remote/main/get.sh | sh
 ```
 
-This creates a virtual environment in `~/.local/share/bigscreen-remote`, writes a default config
+That downloads the latest release and runs its `install.sh`. From a checkout, run `./install.sh`
+yourself instead.
+
+Either way, this creates a virtual environment in `~/.local/share/bigscreen-remote`, writes a default config
 if you have none, installs and starts the `bigscreen-remote` user service, and stops Bigscreen's
 input handler and keeps it from starting, so the CEC adapter is free (Bigscreen loses its gamepad
 support until you uninstall). Run it again to upgrade; your config is never
-overwritten. `./uninstall.sh` removes everything but the config.
+overwritten. `./uninstall.sh`, from a checkout, removes everything but the config.
+
+`BIGSCREEN_REMOTE_VERSION=v1.2.3` before `sh` installs that release. Options for `install.sh` go
+after `sh -s --`, as in `... | sh -s -- --no-start`.
 
 ```sh
 journalctl --user -u bigscreen-remote -f      # follow the log
@@ -51,13 +55,18 @@ remote: arrows, OK and Back.
   suspend ...) or type your own command, keys or CEC command.
 - **Add a button.** Choose it, then press the button on the remote. Every button counts on that
   screen, Back too; to cancel, wait for the countdown.
+- **Timing.** How long a hold is, and how long the volume waits before it repeats and how often.
 - **Lights.** The HyperHDR, LedFx and WLED addresses the `lights` command uses.
+- **About.** The version, whether a newer release is out, and the line that installs it.
 
 The plain press of the arrows, OK and Back cannot be changed there, so the app always stays
-usable; their hold action can. Volume buttons are shown but belong to the TV.
+usable; their hold action can. The volume buttons are buttons like any other: they change the
+volume wherever nothing else is set for them.
+
+Only one copy of the app is ever open: pressing its tile again brings back the one that is open.
 
 The first save rewrites `config.toml` without the comments typed into it and keeps the file as
-it was as `config.toml.bak`. Timing, wake and sleep settings are only in the file.
+it was as `config.toml.bak`. Wake and sleep settings are only in the file.
 
 Add your own ready-made actions in `~/.config/bigscreen-remote/presets.toml`:
 
