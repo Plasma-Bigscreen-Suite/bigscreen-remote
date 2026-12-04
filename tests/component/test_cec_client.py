@@ -142,6 +142,21 @@ async def test_child_exit_restarts_with_backoff(tmp_path):
     assert not h.client.connected
 
 
+async def test_exit_is_logged_with_the_clients_last_words(tmp_path, caplog):
+    with caplog.at_level(logging.WARNING):
+        async with Harness(tmp_path, "--refuse-start") as h:
+            await h.until(lambda: h.starts() >= 1 and "exited" in caplog.text)
+    assert "cec-client exited: unable to open the device on port /dev/ttyACM0" in caplog.text
+
+
+async def test_raw_power_query_is_answered(tmp_path):
+    async with Harness(tmp_path, "--power", "01") as h:
+        await h.until(lambda: h.client.connected)
+        h.client.send("tx 10:8f")
+        await h.until(lambda: len(h.frames) == 2)
+    assert h.frames == [(Frame.parse("10:8f"), True), (Frame.parse("01:90:01"), False)]
+
+
 async def test_backoff_resets_after_a_healthy_run(tmp_path):
     async with Harness(tmp_path, "--exit-after", "1", backoff=(0.01, 30), healthy_s=0.0) as h:
         for wanted in (1, 2, 3):

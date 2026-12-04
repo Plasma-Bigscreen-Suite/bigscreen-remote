@@ -137,9 +137,19 @@ class Tv:
         self._notify()
 
     def _sent(self, frame: Frame) -> None:
-        if frame.initiator != BROADCAST:
-            self._address = frame.initiator
-        if frame.opcode == Opcode.ACTIVE_SOURCE and len(frame.params) >= 2:
+        # A frame with no opcode is cec-client probing for a free address, which may be refused.
+        if frame.opcode is None or frame.initiator == BROADCAST:
+            return
+        self._address = frame.initiator
+        if frame.opcode == Opcode.STANDBY and frame.destination in (TV, BROADCAST):
+            # Sent from here (the PC going to sleep, or a D-Bus caller): no need to wait for a poll.
+            self._power = Power.STANDBY
+            self._power_at = self.clock.now()
+        if len(frame.params) < 2:
+            return
+        if frame.opcode == Opcode.REPORT_PHYSICAL_ADDRESS:
+            self._physical = frame.params[:2]
+        elif frame.opcode == Opcode.ACTIVE_SOURCE:
             self._physical = frame.params[:2]
             self._source = Source.SELF
 
@@ -203,7 +213,7 @@ class Tv:
         if power is Power.UNKNOWN:
             if now - self._last_query >= MIN_GAP_S:
                 self._last_query = now
-                self.bus.send("pow 0")
+                self._query_power()
             return False
         if self._source is Source.OTHER:
             if now - self._last_claim >= MIN_GAP_S:
@@ -227,7 +237,7 @@ class Tv:
         self._wake_timers.append(self.clock.call_later(WAKE_POLL_S, self._wake_tick))
 
     def _wake_tick(self) -> None:
-        self.bus.send("pow 0")
+        self._query_power()
         self._wake_poll()
 
     def _wake_timed_out(self) -> None:
@@ -301,10 +311,18 @@ class Tv:
         self._cancel(self._poll_timer)
         self._poll_timer = self.clock.call_later(self.cec.poll_s, self._poll)
         if self.bus.connected:
-            self.bus.send("pow 0")
+            self._query_power()
             if self._address is not None:
                 self.bus.send(f"tx {self._address:x}{BROADCAST:x}:{Opcode.REQUEST_ACTIVE_SOURCE:02x}")
         self._notify()
+
+    def _query_power(self) -> None:
+        # libcec answers "pow" from its own cache for a while, with nothing on the bus to read.
+        # A raw frame always goes out; it needs this PC's address, which the first "pow" reveals.
+        if self._address is None:
+            self.bus.send("pow 0")
+        else:
+            self.bus.send(f"tx {self._address:x}{TV:x}:{Opcode.GIVE_POWER_STATUS:02x}")
 
     def _snapshot(self) -> tuple[Power, Source, bool]:
         return self.power, self._source, self.bus.connected

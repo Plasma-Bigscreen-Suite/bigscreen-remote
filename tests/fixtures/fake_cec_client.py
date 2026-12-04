@@ -5,7 +5,7 @@
                        [--ignore-term] [--power HEX]
 
 Every line read from stdin is appended to --log. "tx FRAME" is echoed as outgoing traffic,
-"pow 0" as a power query with the TV's answer taken from --power (default 00, on)."""
+"pow 0" and a raw power query ("tx 10:8f") get the TV's answer, taken from --power (default 00, on)."""
 
 import argparse
 import signal
@@ -79,6 +79,8 @@ for count, line in enumerate(sys.stdin, start=1):
             log.write(command + "\n")
     if command.startswith("tx "):
         traffic("<<", command[3:])
+        if command[4:] == "0:8f":  # a power query to the TV, from whatever address
+            traffic(">>", f"0{command[3]}:90:{args.power}")
     elif command == "pow 0":
         traffic("<<", "10:8f")
         traffic(">>", f"01:90:{args.power}")

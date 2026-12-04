@@ -108,6 +108,16 @@ def cli_io(evdev, device, **options):
     return EvdevIO(device, evdev=evdev, rescan_s=0.01, **options)
 
 
+def test_keys_output_is_flushed_line_by_line(tmp_path, monkeypatch):
+    printed = []
+    monkeypatch.setattr("builtins.print", lambda *args, **kwargs: printed.append(kwargs.get("flush")))
+    evdev = FakeEvdev()
+    evdev.add("/dev/input/event3", "XING WEI").feed(EV_KEY, 28, 1)
+    monkeypatch.setattr(cli, "EvdevIO", lambda device, **kw: cli_io(evdev, device, **kw))
+    assert cli.main(["keys", "--count", "1", "--config", str(tmp_path / "missing.toml")]) == 0
+    assert printed == [True, True, True]
+
+
 def test_keys_uses_the_configured_device(tmp_path, monkeypatch, capsys):
     path = tmp_path / "config.toml"
     path.write_text("[device]\nvendor = 0x1234\nproduct = 0x5678")

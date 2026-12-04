@@ -127,6 +127,7 @@ class CecClient:
 
     async def _session(self, proc: asyncio.subprocess.Process) -> None:
         pinged = False
+        last = ""
         while True:
             try:
                 raw = await asyncio.wait_for(proc.stdout.readline(), self.silence_s / 2)
@@ -140,11 +141,13 @@ class CecClient:
             except ValueError:  # a line longer than the reader's buffer; not traffic
                 continue
             if not raw:
-                log.warning("cec-client exited")
+                log.warning("cec-client exited: %s", last or "it printed nothing")
                 return
             pinged = False
             line = raw.decode(errors="replace")
             parsed = parse_line(line)
+            if parsed is None and line.strip():
+                last = line.strip()[:200]
             if not self.connected and (parsed is not None or READY in line):
                 self._set_connected(True)
             if parsed is not None:

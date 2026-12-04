@@ -86,8 +86,11 @@ async def _keys(device: DeviceConfig, count: int | None) -> None:
             done.set()
 
     io = EvdevIO(device, on_event=on_event, on_lost=lambda: None, grab=False)
-    print(f"Listening to remote {device.vendor:04x}:{device.product:04x}. Press its buttons; Ctrl+C to stop.")
-    print("If nothing appears, the daemon has the remote: systemctl --user stop bigscreen-remote")
+    print(
+        f"Listening to remote {device.vendor:04x}:{device.product:04x}. Press its buttons; Ctrl+C to stop.",
+        flush=True,
+    )
+    print("If nothing appears, the daemon has the remote: systemctl --user stop bigscreen-remote", flush=True)
     tasks = {asyncio.ensure_future(io.run()), asyncio.ensure_future(done.wait())}
     try:
         finished, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)

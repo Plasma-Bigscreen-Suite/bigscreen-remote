@@ -99,7 +99,24 @@ def test_own_address_is_learned_from_outgoing_frames_then_source_is_requested():
     rig.tx("10:8f")
     rig.take()
     rig.clock.advance(30)
-    assert rig.bus.sent == ["pow 0", "tx 1f:85"]
+    assert rig.bus.sent == ["tx 10:8f", "tx 1f:85"]
+
+
+def test_address_probes_teach_nothing():
+    rig = Rig()
+    rig.tx("11", "22")
+    rig.take()
+    rig.clock.advance(30)
+    assert rig.bus.sent == ["pow 0"]
+
+
+def test_own_physical_address_is_learned_from_its_report():
+    rig = Rig()
+    rig.tx("2f:84:30:00:01")
+    rig.rx("0f:80:10:00:30:00")
+    assert rig.tv.source is Source.SELF
+    rig.rx("0f:86:10:00")
+    assert rig.tv.source is Source.OTHER
 
 
 def test_outgoing_broadcast_from_unregistered_address_teaches_nothing():
@@ -155,6 +172,20 @@ def test_standby_broadcast_from_the_tv_marks_standby():
     rig = Rig().known()
     rig.rx("0f:36")
     assert rig.tv.power is Power.STANDBY
+
+
+def test_standby_sent_by_this_pc_marks_standby_at_once():
+    for frame in ("10:36", "1f:36"):
+        rig = Rig().known()
+        rig.tx(frame)
+        assert rig.tv.power is Power.STANDBY
+        assert rig.tv.gate() is True
+
+
+def test_standby_sent_to_another_device_changes_nothing():
+    rig = Rig().known()
+    rig.tx("15:36")
+    assert rig.tv.power is Power.ON
 
 
 def test_standby_from_another_device_is_ignored():
@@ -223,9 +254,9 @@ def test_wake_reasserts_active_source_at_2s_and_6s_and_polls_every_second():
     rig.tv.gate()
     rig.take()
     rig.clock.advance(1.9)
-    assert rig.take() == ["pow 0"]
+    assert rig.take() == ["tx 10:8f"]
     rig.clock.advance(0.2)
-    assert sorted(rig.take()) == ["as", "pow 0"]
+    assert sorted(rig.take()) == ["as", "tx 10:8f"]
     rig.clock.advance(3.8)
     assert "as" not in rig.take()
     rig.clock.advance(0.2)
@@ -301,6 +332,14 @@ def test_gate_when_on_and_source_unknown_passes():
     rig.take()
     assert rig.tv.gate() is False
     assert rig.bus.sent == []
+
+
+def test_gate_when_power_went_stale_queries_with_a_raw_frame():
+    rig = Rig().known()
+    rig.clock.advance(95)
+    rig.take()
+    assert rig.tv.gate() is False
+    assert rig.bus.sent == ["tx 10:8f"]
 
 
 def test_gate_when_unknown_passes_and_queries_at_most_once_a_second():
@@ -519,7 +558,7 @@ def test_set_config_applies_new_poll_and_target():
     rig.tv.set_config(CecConfig(poll_s=5, volume_target="audio"), WakeConfig(enabled=False))
     rig.take()
     rig.clock.advance(5)
-    assert rig.take() == ["pow 0", "tx 1f:85"]
+    assert rig.take() == ["tx 10:8f", "tx 1f:85"]
     rig.tv.volume(VolumeStep.UP)
     assert rig.take() == ["tx 15:44:41", "tx 15:45"]
     rig.rx("01:90:01")
