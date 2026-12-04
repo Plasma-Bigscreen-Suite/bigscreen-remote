@@ -1,0 +1,423 @@
+"""What the settings app can see and change: buttons, their actions, and the lights' addresses.
+
+The app sends one command at a time. Each is applied to the config file as it is on disk, the
+result is checked the way the daemon checks it at start, and only then is the file replaced."""
+
+import contextlib
+import os
+import shutil
+import tomllib
+from collections.abc import Callable, Iterable, Mapping
+from pathlib import Path
+from typing import Any
+
+from . import keycodes, presets
+from .apps import installed
+from .config import ConfigError, VolumeKeys, parse
+from .presets import Preset
+from .tomlwriter import dumps
+
+MARKER = "# Written by Remote Settings (bigscreen-remote). Comments added by hand are not kept.\n"
+# The app is driven with these, so their plain press always stays what it is.
+NAVIGATION_KEYS = frozenset(
+    {
+        "KEY_UP",
+        "KEY_DOWN",
+        "KEY_LEFT",
+        "KEY_RIGHT",
+        "KEY_ENTER",
+        "KEY_KPENTER",
+        "KEY_SELECT",
+        "KEY_OK",
+        "KEY_BACK",
+        "KEY_ESC",
+    }
+)
+SLOTS = ("tap", "hold")
+LIGHTS_DEFAULTS: dict[str, Any] = {"hyperhdr": "", "ledfx": "", "wled": [], "switch_gap_s": 0.15}
+_VOLUME = (("up", "Volume up"), ("down", "Volume down"), ("mute", "Mute"))
+_AS_NORMAL = {"label": "Works as normal", "preset": "", "value": "", "custom": "", "text": ""}
+
+
+class _Refused(ValueError):
+    """The command cannot be carried out; the message is for the owner."""
+
+
+def _table(value: Any) -> dict[str, Any]:
+    return dict(value) if isinstance(value, Mapping) else {}
+
+
+def _field(command: Mapping[str, Any], name: str) -> str:
+    value = command.get(name)
+    if not isinstance(value, str):
+        raise _Refused(f"{name}: is missing")
+    return value
+
+
+class Settings:
+    def __init__(
+        self,
+        *,
+        config_path: Path,
+        lights_path: Path,
+        preset_paths: Iterable[Path],
+        app_dirs: Iterable[Path],
+        reload: Callable[[], str],
+        active_app: Callable[[], str | None],
+    ) -> None:
+        self.config_path = config_path
+        self.lights_path = lights_path
+        self.preset_paths = list(preset_paths)
+        self.app_dirs = list(app_dirs)
+        self.reload = reload
+        self.active_app = active_app
+
+    # Reading
+
+    def state(self) -> dict[str, Any]:
+        """Everything the app shows, as plain JSON types."""
+        text, data, error = self._read()
+        known = presets.load(self.preset_paths)
+        apps = installed(self.app_dirs)
+        names = {app.id: app.name for app in apps}
+        buttons = [
+            self._button(name, table, known, names)
+            for name, table in _table(data.get("buttons")).items()
+            if isinstance(table, Mapping)
+        ]
+        for (_, title), key in zip(_VOLUME, _volume_keys(data), strict=True):
+            buttons.append({"name": title, "key": key, "locked": "volume", "mode": "global", "scopes": []})
+        return {
+            "error": error,
+            "comments_at_risk": bool(text) and not text.startswith(MARKER),
+            "active_app": self.active_app() or "",
+            "buttons": buttons,
+            "presets": [{"id": p.id, "name": p.name, "group": p.group, "ask": p.ask} for p in known],
+            "apps": [{"id": app.id, "name": app.name} for app in apps],
+            "keys": sorted(keycodes.CODES),
+            "lights": self._lights(),
+        }
+
+    def _read(self) -> tuple[str, dict[str, Any], str]:
+        """The config file's text, its tables, and what is wrong with it if it cannot be used."""
+        try:
+            text = self.config_path.read_text()
+        except FileNotFoundError:
+            return "", {}, ""
+        except (OSError, UnicodeDecodeError) as error:
+            return "", {}, f"cannot read {self.config_path}: {error}"
+        try:
+            return text, tomllib.loads(text), ""
+        except tomllib.TOMLDecodeError as error:
+            return text, {}, f"{self.config_path}: invalid TOML: {error}"
+
+    @staticmethod
+    def _button(
+        name: str, table: Mapping[str, Any], known: list[Preset], names: Mapping[str, str]
+    ) -> dict[str, Any]:
+        key = table["key"] if isinstance(table.get("key"), str) else ""
+        locked = "navigation" if key in NAVIGATION_KEYS else ""
+
+        def scope(scope_id: str, title: str, binding: Any) -> dict[str, Any]:
+            binding = _table(binding)
+            shown: dict[str, Any] = {"scope": scope_id, "title": title}
+            for slot in SLOTS:
+                shown[slot] = presets.describe(binding[slot], known, names) if slot in binding else None
+            if locked:
+                shown["tap"] = dict(_AS_NORMAL)
+            return shown
+
+        if "global" in table:
+            mode, scopes = "global", [scope("global", "In every app", table["global"])]
+        else:
+            mode = "apps"
+            scopes = [
+                scope(f"app:{app}", names.get(app, app), binding)
+                for app, binding in _table(table.get("apps")).items()
+            ]
+            scopes.append(scope("default", "In every other app", table.get("default")))
+        return {"name": name, "key": key, "locked": locked, "mode": mode, "scopes": scopes}
+
+    def _lights(self) -> dict[str, Any]:
+        try:
+            stored = tomllib.loads(self.lights_path.read_text())
+        except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+            stored = {}
+        return {key: stored.get(key, default) for key, default in LIGHTS_DEFAULTS.items()}
+
+    # Changing
+
+    def apply(self, command: Any) -> str:
+        """Carry out one command. Returns "" or what is wrong, one problem per line; nothing is
+        changed in that case."""
+        if not isinstance(command, Mapping):
+            return "command: must be an object"
+        handler = getattr(self, f"_op_{command.get('op')}", None)
+        if handler is None:
+            return f"op: unknown command '{command.get('op')}'"
+        try:
+            if command["op"] == "set_lights":
+                return self._set_lights(command.get("lights"))
+            _, data, error = self._read()
+            if error:
+                return error
+            buttons = data["buttons"] = _table(data.get("buttons"))
+            handler(command, buttons, _volume_keys(data))
+            return self._save(data)
+        except _Refused as error:
+            return str(error)
+
+    def _save(self, data: dict[str, Any]) -> str:
+        text = MARKER + dumps(data, inline_depth=4)
+        try:
+            parse(text)
+        except ConfigError as error:
+            return "\n".join(error.errors)
+        try:
+            # The last file written by hand is worth keeping; the app's own earlier saves are not.
+            old = self.config_path.read_text() if self.config_path.exists() else ""
+            if old and not old.startswith(MARKER):
+                shutil.copyfile(self.config_path, self.config_path.with_name(self.config_path.name + ".bak"))
+            _replace(self.config_path, text)
+        except OSError as error:
+            return f"cannot write {self.config_path}: {error.strerror}"
+        return self.reload()
+
+    @staticmethod
+    def _existing(buttons: dict[str, Any], name: str) -> dict[str, Any]:
+        if not isinstance(buttons.get(name), Mapping):
+            raise _Refused(f'there is no button called "{name}"')
+        buttons[name] = table = dict(buttons[name])
+        return table
+
+    def _op_set_action(
+        self, command: Mapping[str, Any], buttons: dict[str, Any], volume: Mapping[str, None]
+    ) -> None:
+        name, scope, slot = _field(command, "button"), _field(command, "scope"), _field(command, "slot")
+        if not name.strip():
+            raise _Refused("button: give the button a name")
+        if slot not in SLOTS:
+            raise _Refused('slot: must be "tap" or "hold"')
+        app = scope.removeprefix("app:")
+        if scope not in ("global", "default") and (not scope.startswith("app:") or not app.strip()):
+            raise _Refused('scope: must be "global", "default" or "app:" and an app ID')
+        if "action" not in command:
+            raise _Refused("action: is missing")
+        action = self._action(command["action"])
+        if isinstance(buttons.get(name), Mapping):
+            table = self._existing(buttons, name)
+        else:
+            table = buttons[name] = {"key": self._new_key(command.get("key"), buttons, volume)}
+            if scope == "global":
+                table["global"] = {}
+        key = table.get("key")
+        if "global" in table and scope != "global":
+            raise _Refused(f'"{name}" does the same in every app; switch it to "different per app" first')
+        if "global" not in table and scope == "global":
+            raise _Refused(f'"{name}" is different per app; switch it to "same in every app" first')
+        if key in NAVIGATION_KEYS and slot == "tap":
+            raise _Refused("the plain press of this button cannot be changed; set what holding it does")
+
+        if scope == "global":
+            binding = table["global"] = _table(table.get("global"))
+        elif scope == "default":
+            binding = table["default"] = _table(table.get("default"))
+        else:
+            apps = table["apps"] = _table(table.get("apps"))
+            binding = apps[app] = _table(apps.get(app))
+        if action is None:
+            binding.pop(slot, None)
+        else:
+            binding[slot] = action
+        if "hold" in binding:
+            binding.pop("repeat", None)
+        _tidy(buttons, name)
+
+    def _action(self, wanted: Any) -> dict[str, Any] | None:
+        if wanted is None:
+            return None
+        try:
+            if isinstance(wanted, Mapping) and isinstance(wanted.get("preset"), str):
+                for preset in presets.load(self.preset_paths):
+                    if preset.id == wanted["preset"]:
+                        value = wanted.get("value", "")
+                        return presets.build(preset, value if isinstance(value, str) else "")
+                raise _Refused(f"unknown ready-made action '{wanted['preset']}'")
+            if isinstance(wanted, Mapping) and isinstance(wanted.get("custom"), str):
+                text = wanted.get("text", "")
+                return presets.custom(wanted["custom"], text if isinstance(text, str) else "")
+        except _Refused:
+            raise
+        except ValueError as error:
+            raise _Refused(str(error)) from None
+        raise _Refused("action: must be a ready-made action, a custom one, or none")
+
+    @staticmethod
+    def _new_key(key: Any, buttons: Mapping[str, Any], volume: Mapping[str, None]) -> str:
+        if not isinstance(key, str) or not key:
+            raise _Refused("key: press the button on the remote first, so its key is known")
+        if key not in keycodes.CODES:
+            raise _Refused(f"key: unknown key '{key}'")
+        if key in volume:
+            raise _Refused(f"{key} is a volume button; those are handled by the TV")
+        for name, table in buttons.items():
+            if isinstance(table, Mapping) and table.get("key") == key:
+                raise _Refused(f'{key} is already the button "{name}"')
+        return key
+
+    def _op_set_mode(
+        self, command: Mapping[str, Any], buttons: dict[str, Any], volume: Mapping[str, None]
+    ) -> None:
+        name, mode = _field(command, "button"), _field(command, "mode")
+        table = self._existing(buttons, name)
+        if mode == "apps":
+            if "global" in table:
+                table["default"] = table.pop("global")
+        elif mode == "global":
+            if "global" not in table:
+                default = _table(table.get("default"))
+                if not any(slot in default for slot in SLOTS):
+                    raise _Refused('set what it does "in every other app" first; that becomes the one action')
+                table.pop("apps", None)
+                table["global"] = table.pop("default")
+        else:
+            raise _Refused('mode: must be "global" or "apps"')
+        _tidy(buttons, name)
+
+    def _op_rename(
+        self, command: Mapping[str, Any], buttons: dict[str, Any], volume: Mapping[str, None]
+    ) -> None:
+        old, new = _field(command, "button"), _field(command, "name").strip()
+        self._existing(buttons, old)
+        if not new:
+            raise _Refused("name: give the button a name")
+        if new != old and new in buttons:
+            raise _Refused(f'there is already a button called "{new}"')
+        renamed = {(new if name == old else name): table for name, table in buttons.items()}
+        buttons.clear()
+        buttons.update(renamed)
+
+    def _op_remove(
+        self, command: Mapping[str, Any], buttons: dict[str, Any], volume: Mapping[str, None]
+    ) -> None:
+        name = _field(command, "button")
+        self._existing(buttons, name)
+        del buttons[name]
+
+    def _op_remove_scope(
+        self, command: Mapping[str, Any], buttons: dict[str, Any], volume: Mapping[str, None]
+    ) -> None:
+        name, scope = _field(command, "button"), _field(command, "scope")
+        table = self._existing(buttons, name)
+        if scope == "default":
+            table.pop("default", None)
+        elif scope.startswith("app:"):
+            apps = table["apps"] = _table(table.get("apps"))
+            apps.pop(scope.removeprefix("app:"), None)
+        else:
+            raise _Refused('scope: must be "default" or "app:" and an app ID')
+        _tidy(buttons, name)
+
+    def _op_reset(
+        self, command: Mapping[str, Any], buttons: dict[str, Any], volume: Mapping[str, None]
+    ) -> None:
+        name = _field(command, "button")
+        defaults = presets.default_buttons()
+        if name not in defaults:
+            raise _Refused(f'"{name}" has no default to go back to; remove it instead')
+        buttons[name] = defaults[name]
+
+    def _op_reset_all(
+        self, command: Mapping[str, Any], buttons: dict[str, Any], volume: Mapping[str, None]
+    ) -> None:
+        buttons.clear()
+        buttons.update(presets.default_buttons())
+
+    def _op_set_lights(
+        self, command: Mapping[str, Any], buttons: dict[str, Any], volume: Mapping[str, None]
+    ) -> None:
+        """Present so the command is known; `apply` handles it, as it does not touch the config."""
+
+    def _set_lights(self, wanted: Any) -> str:
+        if not isinstance(wanted, Mapping):
+            return "lights: must be an object"
+        new: dict[str, Any] = {}
+        for key in ("hyperhdr", "ledfx"):
+            if not isinstance(wanted.get(key), str):
+                return f"{key}: must be an address"
+            new[key] = wanted[key].strip()
+        hosts = wanted.get("wled")
+        if not isinstance(hosts, list) or not all(isinstance(host, str) for host in hosts):
+            return "wled: must be a list of addresses"
+        new["wled"] = [host.strip() for host in hosts if host.strip()]
+        gap = wanted.get("switch_gap_s")
+        if isinstance(gap, bool) or not isinstance(gap, int | float) or gap < 0:
+            return "switch_gap_s: must be a number of seconds, 0 or more"
+        new["switch_gap_s"] = gap
+        try:
+            stored = tomllib.loads(self.lights_path.read_text())
+        except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+            stored = {}
+        try:
+            _replace(self.lights_path, dumps({**stored, **new}))
+        except (OSError, TypeError) as error:
+            return f"cannot write {self.lights_path}: {error}"
+        return ""
+
+
+def _volume_keys(data: Mapping[str, Any]) -> dict[str, None]:
+    """The key names of volume up, down and mute, in that order."""
+    volume = _table(data.get("volume"))
+    keys = {}
+    for setting, _ in _VOLUME:
+        key = volume.get(setting)
+        keys[key if isinstance(key, str) else keycodes.name(getattr(VolumeKeys(), setting))] = None
+    return keys
+
+
+def _tidy(buttons: dict[str, Any], name: str) -> None:
+    """Drop what a change left empty, keep a navigation key's plain press, and remove the button
+    when it no longer does anything of its own."""
+    table = buttons[name]
+    key = table.get("key")
+    passes = {"keys": [key]}
+    navigation = key in NAVIGATION_KEYS
+
+    def empty(binding: Any) -> bool:
+        binding = _table(binding)
+        return "hold" not in binding and (navigation or "tap" not in binding)
+
+    if "global" in table:
+        if empty(table["global"]):
+            del buttons[name]
+        elif navigation:
+            table["global"] = {**table["global"], "tap": passes}
+        return
+    apps = {app: binding for app, binding in _table(table.get("apps")).items() if not empty(binding)}
+    if navigation:
+        apps = {app: {**binding, "tap": passes} for app, binding in apps.items()}
+    if apps:
+        table["apps"] = apps
+    else:
+        table.pop("apps", None)
+    if empty(table.get("default")):
+        table.pop("default", None)
+        if not apps:
+            del buttons[name]
+        elif navigation:
+            table["default"] = {"tap": passes, "repeat": True}
+    elif navigation:
+        table["default"] = {**table["default"], "tap": passes}
+
+
+def _replace(path: Path, text: str) -> None:
+    """Write `text` to `path` so that a reader sees the old file or the new one, never a part."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    try:
+        temporary.write_text(text)
+        os.replace(temporary, path)
+    except OSError:
+        with contextlib.suppress(OSError):
+            temporary.unlink()
+        raise
