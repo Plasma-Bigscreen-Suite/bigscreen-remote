@@ -77,6 +77,11 @@ Window {
         id: backend
     }
 
+    Rectangle {
+        anchors.fill: parent
+        color: window.color
+    }
+
     QQC2.StackView {
         id: stack
         anchors.fill: parent
@@ -218,6 +223,8 @@ Window {
             property var returnTo: null
 
             title: (slot === "tap" ? "When pressed" : "When held")
+            // Start on the action that is chosen now.
+            startIndex: current ? Math.max(0, backend.state.presets.findIndex(preset => preset.id === current.preset)) : 0
 
             function send(action) {
                 window.apply({ op: "set_action", button: button, key: key, scope: scope, slot: slot, action: action }, ok => {

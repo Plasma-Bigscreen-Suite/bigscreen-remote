@@ -111,16 +111,23 @@ def build(preset: Preset, value: str) -> dict[str, Any]:
         return dict(preset.action)
     if not value.strip():
         raise ValueError(f"{preset.name}: choose one first")
-    return _fill(preset.action, preset.ask, value.strip())
+    value = _key_name(value.strip()) if preset.ask == "key" else value.strip()
+    return _fill(preset.action, preset.ask, value)
+
+
+def _key_name(typed: str) -> str:
+    """A key as the config names it: F5 and f5 both mean KEY_F5."""
+    name = typed.upper()
+    return name if name.startswith(("KEY_", "BTN_")) else f"KEY_{name}"
 
 
 def custom(kind: str, text: str) -> dict[str, Any]:
     """The action table for what the owner typed."""
     if kind == "keys":
-        names = [name.upper() for name in text.split()]
+        names = text.split()
         if not names:
             raise ValueError("type at least one key, such as LEFTCTRL F")
-        return {"keys": [name if name.startswith(("KEY_", "BTN_")) else f"KEY_{name}" for name in names]}
+        return {"keys": [_key_name(name) for name in names]}
     if kind == "command":
         try:
             argv = shlex.split(text)

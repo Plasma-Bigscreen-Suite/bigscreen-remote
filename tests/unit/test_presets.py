@@ -186,3 +186,9 @@ def test_custom_command_and_cec():
 def test_custom_errors(kind, text, needle):
     with pytest.raises(ValueError, match=needle):
         custom(kind, text)
+
+
+def test_build_accepts_a_key_typed_the_short_way():
+    assert build(KEY, " f5 ") == {"keys": ["KEY_F5"]}
+    assert build(KEY, "btn_left") == {"keys": ["BTN_LEFT"]}
+    assert build(KEY, "KEY_SPACE") == {"keys": ["KEY_SPACE"]}

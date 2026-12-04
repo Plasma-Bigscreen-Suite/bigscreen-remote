@@ -6,6 +6,9 @@ Page {
     id: page
 
     property var entries: []
+    property int startIndex: 0
+
+    Component.onCompleted: Qt.callLater(() => list.currentIndex = Math.min(startIndex, entries.length - 1))
 
     onEntriesChanged: {
         const index = Math.min(list.currentIndex, entries.length - 1);
