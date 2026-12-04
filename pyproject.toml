@@ -20,7 +20,7 @@ bigscreen-remote = "bigscreen_remote.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-bigscreen_remote = ["kwin/*.js"]
+bigscreen_remote = ["kwin/*.js", "data/*.toml"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

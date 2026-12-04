@@ -10,6 +10,7 @@ handler_dropin=app-org.kde.plasma.bigscreen.inputhandler@.service.d
 systemctl --user disable --now bigscreen-remote.service 2>/dev/null || true
 rm -f "$units/bigscreen-remote.service" "$HOME/.local/bin/lights"
 rm -rf "$units/$handler_dropin"
+rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/applications/bigscreen-remote-settings.desktop"
 systemctl --user daemon-reload
 rm -rf "$data"
 

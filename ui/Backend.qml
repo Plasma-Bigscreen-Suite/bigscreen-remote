@@ -1,0 +1,56 @@
+// Talks to the daemon. The app keeps no rules of its own: it shows `state` and sends commands.
+import QtQuick
+import org.kde.plasma.workspace.dbus as DBus
+
+QtObject {
+    id: backend
+
+    property var state: ({ error: "", comments_at_risk: false, active_app: "", buttons: [], presets: [], apps: [], lights: {} })
+    property bool reachable: true
+    property string problem: ""
+
+    function call(member, args, done) {
+        const reply = DBus.SessionBus.asyncCall({
+            service: "org.bigscreen.Remote",
+            path: "/org/bigscreen/Remote",
+            iface: "org.bigscreen.Remote.Settings",
+            member: member,
+            arguments: args
+        });
+        reply.finished.connect(() => {
+            backend.reachable = !reply.isError;
+            if (!reply.isError)
+                done(String(reply.value));  // every method answers with text; make it a JS string
+            reply.destroy();
+        });
+    }
+
+    function refresh(done) {
+        call("GetState", [], text => {
+            backend.state = JSON.parse(text);
+            if (done)
+                done();
+        });
+    }
+
+    // Sends one change. `done(true)` once it is saved; a problem is shown and nothing changes.
+    function apply(command, done) {
+        call("Apply", [JSON.stringify(command)], result => {
+            backend.problem = result;
+            refresh(() => {
+                if (done)
+                    done(result === "");
+            });
+        });
+    }
+
+    function captureKey(seconds, done) {
+        call("CaptureKey", [new DBus.double(seconds)], done);
+    }
+
+    function button(name) {
+        return state.buttons.find(button => button.name === name && button.locked !== "volume");
+    }
+
+    Component.onCompleted: refresh()
+}

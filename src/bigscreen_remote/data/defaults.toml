@@ -1,0 +1,10 @@
+# The buttons a new install starts with, and what "reset" in the settings app goes back to.
+# Keep in step with config/config.example.toml.
+
+[buttons.lights]
+key = "KEY_COMPOSE"
+global = { tap = { command = ["lights", "cycle"] }, hold = { command = ["lights", "off"] } }
+
+[buttons.power]
+key = "KEY_POWER"
+global = { tap = { command = ["systemctl", "suspend"] }, hold = { command = ["qdbus6", "org.kde.LogoutPrompt", "/LogoutPrompt", "promptAll"] } }

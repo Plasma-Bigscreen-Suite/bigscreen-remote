@@ -12,17 +12,20 @@ from pathlib import Path
 from dbus_next.aio import MessageBus
 from dbus_next.constants import BusType
 
+from . import presets
 from .actions import ActionRunner
-from .adapters.dbus_api import RemoteInterface, serve
+from .adapters.dbus_api import RemoteInterface, SettingsInterface, serve
 from .adapters.evdev_io import EvdevIO
 from .adapters.kwin import KwinApps
 from .adapters.sleep import SleepWatcher
+from .apps import data_dirs
 from .cec.client import CecClient, client_argv
 from .cec.frames import Frame
 from .cec.tv import Tv
 from .config import Config, ConfigError, load
 from .ports import InputEvent
 from .router import Router
+from .settings import Settings
 
 log = logging.getLogger(__name__)
 
@@ -238,7 +241,16 @@ class Daemon:
             return
         self._buses.append(bus)
         interface = RemoteInterface(self.tv, self.apps, self.reload)
-        await serve(bus, interface)
+        folder = self.config_path.parent
+        settings = Settings(
+            config_path=self.config_path,
+            lights_path=folder / "lights.toml",
+            preset_paths=[presets.shipped_path(), folder / "presets.toml"],
+            app_dirs=data_dirs(os.environ),
+            reload=self.reload,
+            active_app=lambda: self.apps.active_app,
+        )
+        await serve(bus, interface, SettingsInterface(settings, self.router))
         self.interface = interface
         try:
             await self.apps.load(bus)

@@ -51,7 +51,8 @@ def test_example_config_loads():
     assert lights.global_.hold == (CommandSpec(("lights", "off")),)
     power = c.buttons[keycodes.code("KEY_POWER")]
     assert power.global_.tap == (CommandSpec(("systemctl", "suspend")),)
-    assert power.global_.hold == (KeysSpec((keycodes.code("KEY_POWER"),)),)
+    menu = ("qdbus6", "org.kde.LogoutPrompt", "/LogoutPrompt", "promptAll")
+    assert power.global_.hold == (CommandSpec(menu),)
 
 
 def test_every_section_can_be_set():
