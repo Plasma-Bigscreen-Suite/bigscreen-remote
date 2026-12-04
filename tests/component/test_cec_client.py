@@ -52,7 +52,7 @@ def test_every_transcript_line_parses_or_is_ignored():
     for path in (FIXTURES / "cec").glob("*.txt"):
         for line in path.read_text().splitlines():
             frames += parse_line(line) is not None
-    assert frames == 10
+    assert frames == 119
 
 
 def test_client_argv():

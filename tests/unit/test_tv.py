@@ -563,3 +563,23 @@ def test_set_config_applies_new_poll_and_target():
     assert rig.take() == ["tx 15:44:41", "tx 15:45"]
     rig.rx("01:90:01")
     assert rig.tv.gate() is False
+
+
+def test_a_session_recorded_on_the_tv_is_understood():
+    # cec-client 6.0.2 on the TV PC: a TV, this PC as Recorder 1 at 3.1.0.0, an audio system.
+    from pathlib import Path
+
+    from bigscreen_remote.cec.client import parse_line
+
+    text = (Path(__file__).parent.parent / "fixtures" / "cec" / "tv-safe-session.txt").read_text()
+    traffic = [line for line in text.splitlines() if line.startswith("TRAFFIC")]
+    rig = Rig()
+    for line in traffic:
+        parsed = parse_line(line)
+        assert parsed is not None, line
+        rig.tv.on_frame(*parsed)
+    assert len(traffic) == 109
+    assert rig.tv.power is Power.ON
+    assert rig.tv.source is Source.SELF
+    assert rig.tv._address == 1
+    assert rig.tv._physical == bytes([0x31, 0x00])
