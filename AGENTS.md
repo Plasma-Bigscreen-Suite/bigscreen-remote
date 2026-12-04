@@ -64,10 +64,19 @@ Nothing here is done by this repository's code or CI. Tick each when it is done.
 
 On the TV, as root (the SSH user has no passwordless sudo):
 
-- [ ] `sudo systemctl disable --now cec-remote.service cec.service`
-- [ ] `sudo rm /etc/systemd/system/cec-remote.service /etc/systemd/system/cec.service
-      /usr/local/bin/cec-remote.py /usr/lib/systemd/system-sleep/cec-tv /run/cec.fifo`
-- [ ] `sudo systemctl daemon-reload`
+Run these one line at a time. Each is a single command: never paste a command that wraps onto a
+second line, because the shell runs the second line as a program of its own.
+
+```sh
+sudo systemctl disable --now cec-remote.service cec.service
+sudo rm -f /etc/systemd/system/cec-remote.service /etc/systemd/system/cec.service
+sudo rm -f /usr/local/bin/cec-remote.py /usr/lib/systemd/system-sleep/cec-tv /run/cec.fifo
+sudo systemctl daemon-reload
+```
+
+State on 2026-12-04: both units are stopped and their unit files and the FIFO are gone;
+`/usr/local/bin/cec-remote.py` and `/usr/lib/systemd/system-sleep/cec-tv` are still there (the
+third and fourth lines remain to be run).
 
 The daemon cannot grab the remote while `cec-remote.py` holds it, and cannot open the CEC adapter
 while anything else has `/dev/ttyACM0` locked.
