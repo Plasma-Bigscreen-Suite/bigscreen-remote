@@ -78,6 +78,7 @@ class SleepConfig:
     standby_tv_on_suspend: bool = True
     resume_commands: tuple[tuple[str, ...], ...] = ()
     reclaim_gaps_s: tuple[float, ...] = (2.0, 4.0, 8.0, 16.0, 32.0, 64.0)
+    resume_delay_s: float = 5.0
 
 
 @dataclass(frozen=True)
@@ -392,6 +393,7 @@ def parse(text: str) -> Config:
         s.get("standby_tv_on_suspend", _boolean, True),
         s.get("resume_commands", _commands, ()),
         s.get("reclaim_gaps_s", _positive_list, SleepConfig().reclaim_gaps_s),
+        s.get("resume_delay_s", _positive, 5.0),
     )
     s.finish()
 

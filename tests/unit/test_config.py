@@ -39,6 +39,7 @@ def test_empty_text_gives_defaults():
     assert c.sleep.standby_tv_on_suspend
     assert c.sleep.resume_commands == ()
     assert c.sleep.reclaim_gaps_s == (2.0, 4.0, 8.0, 16.0, 32.0, 64.0)
+    assert c.sleep.resume_delay_s == 5.0
     assert c.buttons == {}
 
 
@@ -83,6 +84,7 @@ def test_every_section_can_be_set():
         standby_tv_on_suspend = false
         resume_commands = [["kscreen-doctor", "--dpms", "off"], ["true"]]
         reclaim_gaps_s = [1]
+        resume_delay_s = 2
         """
     )
     assert (c.device.vendor, c.device.product) == (0x1234, 1)
@@ -101,6 +103,7 @@ def test_every_section_can_be_set():
     assert not c.sleep.standby_tv_on_suspend
     assert c.sleep.resume_commands == (("kscreen-doctor", "--dpms", "off"), ("true",))
     assert c.sleep.reclaim_gaps_s == (1.0,)
+    assert c.sleep.resume_delay_s == 2.0
 
 
 def test_global_and_apps_is_rejected():

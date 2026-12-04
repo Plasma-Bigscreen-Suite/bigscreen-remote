@@ -44,6 +44,7 @@ standby_tv_on_suspend = true
 # Commands run after resume, once the TV has been turned back on. Not a default:
 # resume_commands = [["kscreen-doctor", "--dpms", "off"], ["kscreen-doctor", "--dpms", "on"]]
 resume_commands = []
+resume_delay_s = 5        # wait this long for the TV before running them
 reclaim_gaps_s = [2, 4, 8, 16, 32, 64]   # claim the input again at these gaps after resume
 
 # Programmable buttons. Find a button's key name with: bigscreen-remote keys
