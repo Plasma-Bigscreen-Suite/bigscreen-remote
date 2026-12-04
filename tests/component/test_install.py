@@ -184,6 +184,37 @@ def test_install_rejects_bad_options(home, args):
     assert home.calls() == []
 
 
+def test_install_turns_on_the_nightly_update(home):
+    result = home.run("install.sh")
+    assert result.returncode == 0, result.stderr
+    for name in ("bigscreen-remote-update.service", "bigscreen-remote-update.timer"):
+        assert (home.unit.parent / name).read_text() == (ROOT / "systemd" / name).read_text()
+    assert (home.data / "get.sh").read_text() == (ROOT / "get.sh").read_text()
+    calls = home.calls()
+    assert "systemctl --user enable --now bigscreen-remote-update.timer" in calls
+    assert calls.index("systemctl --user daemon-reload") < calls.index(
+        "systemctl --user enable --now bigscreen-remote-update.timer"
+    )
+    assert "installs new versions by itself" in result.stdout
+
+
+def test_install_can_leave_the_nightly_update_off(home):
+    result = home.run("install.sh", "--no-auto-update")
+    assert result.returncode == 0, result.stderr
+    assert "systemctl --user disable --now bigscreen-remote-update.timer" in home.calls()
+    assert not any("enable --now bigscreen-remote-update" in call for call in home.calls())
+    assert "installs new versions by itself" not in result.stdout
+
+
+def test_uninstall_removes_the_nightly_update(home):
+    home.run("install.sh")
+    home.log.unlink()
+    home.run("uninstall.sh")
+    assert "systemctl --user disable --now bigscreen-remote-update.timer" in home.calls()
+    assert not (home.unit.parent / "bigscreen-remote-update.timer").exists()
+    assert not (home.unit.parent / "bigscreen-remote-update.service").exists()
+
+
 def test_install_help(home):
     result = home.run("install.sh", "--help")
     assert result.returncode == 0
@@ -196,6 +227,7 @@ def test_uninstall_reverses_it_and_keeps_the_config(home):
     result = home.run("uninstall.sh")
     assert result.returncode == 0, result.stderr
     assert home.calls() == [
+        "systemctl --user disable --now bigscreen-remote-update.timer",
         "systemctl --user disable --now bigscreen-remote.service",
         "bigscreen-remote settings --close",
         "systemctl --user daemon-reload",

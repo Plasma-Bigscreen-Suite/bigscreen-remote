@@ -516,14 +516,14 @@ Window {
                 Text {
                     width: parent.width
                     wrapMode: Text.Wrap
-                    text: backend.updateAvailable ? "Version " + backend.latest + " is out." : (backend.latest ? "This is the latest version." : "Could not check for a newer version.")
+                    text: backend.updateAvailable ? "Version " + backend.latest + " is out. It is installed by itself at night, when this app is closed." : (backend.latest ? "This is the latest version. New versions are installed by themselves, at night." : "Could not check for a newer version.")
                     color: backend.updateAvailable ? window.accent : window.soft
                     font.pixelSize: window.u * 0.95
                 }
                 Text {
                     width: parent.width
                     wrapMode: Text.Wrap
-                    text: "To install the latest version, run this in a terminal on this computer. Your buttons are kept."
+                    text: "To install the latest version now, run this in a terminal on this computer. Your buttons are kept."
                     color: window.soft
                     font.pixelSize: window.u * 0.85
                 }

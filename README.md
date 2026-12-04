@@ -37,6 +37,11 @@ input handler and keeps it from starting, so the CEC adapter is free (Bigscreen 
 support until you uninstall). Run it again to upgrade; your config is never
 overwritten. `./uninstall.sh`, from a checkout, removes everything but the config.
 
+Once installed, it keeps itself up to date: a timer looks for a newer release once a day (at
+night, or when the computer is next on) and installs it the same way. It waits while the Remote
+Settings app is open. `bigscreen-remote update` does it now; `--no-auto-update` to `install.sh`,
+or `systemctl --user disable --now bigscreen-remote-update.timer`, turns it off.
+
 `BIGSCREEN_REMOTE_VERSION=v1.2.3` before `sh` installs that release. Options for `install.sh` go
 after `sh -s --`, as in `... | sh -s -- --no-start`.
 

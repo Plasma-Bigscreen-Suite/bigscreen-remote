@@ -262,3 +262,38 @@ async def test_session_bus_connects_to_the_session_bus(monkeypatch):
     monkeypatch.setattr(cli, "MessageBus", Bus)
     assert isinstance(await cli.session_bus(), Bus)
     assert made == [{"bus_type": cli.BusType.SESSION}]
+
+
+# update
+
+
+def test_update_runs_with_this_install_and_says_what_it_did(monkeypatch, tmp_path, capsys):
+    from bigscreen_remote import settings_app, update
+
+    seen = {}
+
+    def run(**options):
+        seen.update(options)
+        options["say"]("0.2.1 is the latest version")
+        return False
+
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    monkeypatch.setattr(update, "run", run)
+    monkeypatch.setattr(settings_app, "running", lambda main: [5])
+    assert cli.main(["update"]) == 0
+    assert capsys.readouterr().out == "0.2.1 is the latest version\n"
+    assert seen["installed"] == cli.__version__
+    assert seen["latest"] is update.latest
+    assert seen["get"] == tmp_path / "bigscreen-remote" / "get.sh"
+    assert seen["app_open"]() is True
+
+
+def test_update_reports_a_failure(monkeypatch, capsys):
+    from bigscreen_remote import update
+
+    def run(**options):
+        raise OSError("Network is unreachable")
+
+    monkeypatch.setattr(update, "run", run)
+    assert cli.main(["update"]) == 1
+    assert "Network is unreachable" in capsys.readouterr().err

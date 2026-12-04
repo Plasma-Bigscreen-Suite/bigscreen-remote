@@ -11,7 +11,7 @@ from pathlib import Path
 from dbus_next.aio import MessageBus
 from dbus_next.constants import BusType
 
-from . import keycodes, settings_app
+from . import __version__, keycodes, settings_app, update
 from .adapters.evdev_io import EvdevIO
 from .config import ConfigError, DeviceConfig, load
 from .daemon import Daemon
@@ -38,11 +38,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     keys.add_argument("--count", type=int, help="stop after this many presses")
     settings = commands.add_parser("settings", help="open the Remote Settings app, or bring it back")
     settings.add_argument("--close", action="store_true", help="close the app instead")
+    commands.add_parser("update", help="install the latest release, if it is newer than this one")
     args = parser.parse_args(argv)
 
     if args.command == "check-config":
         path = args.path or default_config_path()
         return _guarded(path, lambda: _check(path))
+    if args.command == "update":
+        return _guarded(settings_app.main_qml(), _update)
     if args.command == "settings":
         return _guarded(settings_app.main_qml(), lambda: _settings(args.close))
     path = args.config or default_config_path()
@@ -69,6 +72,18 @@ def _guarded(path: Path, action) -> int:
         print(f"bigscreen-remote: {error}", file=sys.stderr)
         return 1
     return 0
+
+
+def _update() -> None:
+    main = settings_app.main_qml()
+    update.run(
+        installed=__version__,
+        latest=update.latest,
+        app_open=lambda: bool(settings_app.running(main)),
+        get=main.parent.parent / "get.sh",
+        environ=os.environ,
+        say=lambda line: print(line, flush=True),
+    )
 
 
 async def session_bus():
