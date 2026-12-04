@@ -5,15 +5,13 @@ set -eu
 data=${XDG_DATA_HOME:-$HOME/.local/share}/bigscreen-remote
 config_dir=${XDG_CONFIG_HOME:-$HOME/.config}/bigscreen-remote
 units=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
-handler=org.kde.plasma.bigscreen.inputhandler
+handler_dropin=app-org.kde.plasma.bigscreen.inputhandler@.service.d
 
 systemctl --user disable --now bigscreen-remote.service 2>/dev/null || true
 rm -f "$units/bigscreen-remote.service" "$HOME/.local/bin/lights"
+rm -rf "$units/$handler_dropin"
 systemctl --user daemon-reload
 rm -rf "$data"
 
-if command -v busctl >/dev/null 2>&1 &&
-   busctl --user set-property "$handler" /InputHandler "$handler" cecEnabled b true 2>/dev/null; then
-    echo "Turned Bigscreen's own CEC back on."
-fi
-echo "Removed. Your config is still in $config_dir"
+echo "Removed. Bigscreen's input handler comes back at the next login."
+echo "Your config is still in $config_dir"

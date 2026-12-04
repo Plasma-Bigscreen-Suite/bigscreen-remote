@@ -9,6 +9,5 @@ case "$(basename "$0") $*" in
         cp "$STUB_VENV_TOOL" "$3/bin/pip"
         cp "$STUB_VENV_TOOL" "$3/bin/bigscreen-remote"
         chmod +x "$3/bin/pip" "$3/bin/bigscreen-remote" ;;
-    "busctl "*) exit "${STUB_BUSCTL_EXIT:-0}" ;;
 esac
 exit 0

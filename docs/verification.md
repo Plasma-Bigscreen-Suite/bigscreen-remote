@@ -17,7 +17,7 @@ Run over SSH in a throwaway folder, with the old scripts and Bigscreen's CEC lef
 | Listen-only device discovery with the real python-evdev | Picks `event3` (keyboard), `event4` (mouse), `event5` (consumer control), `event7` (system control); skips `event8` |
 | `evdev.UInput.from_device` accepts the `name` argument the adapter passes | Yes |
 | `cec-client` log line shape (`LEVEL:   [   ms]<tab>text`) | As assumed, seen on its error lines |
-| Bigscreen's CEC switch | D-Bus property `cecEnabled` on `/InputHandler`, currently `true` |
+| Bigscreen's CEC switch | D-Bus property `cecEnabled` on `/InputHandler`; it does not free the adapter, so `install.sh` stops the handler instead |
 
 ## Still to do on the TV, with the owner present
 

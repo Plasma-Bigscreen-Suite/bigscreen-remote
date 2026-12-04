@@ -29,7 +29,8 @@ data=${XDG_DATA_HOME:-$HOME/.local/share}/bigscreen-remote
 config_dir=${XDG_CONFIG_HOME:-$HOME/.config}/bigscreen-remote
 units=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
 bin=$HOME/.local/bin
-handler=org.kde.plasma.bigscreen.inputhandler
+handler_dropin=app-org.kde.plasma.bigscreen.inputhandler@.service.d
+handler_units='app-org.kde.plasma.bigscreen.inputhandler@*.service'
 
 for tool in python3 systemctl; do
     command -v "$tool" >/dev/null 2>&1 || { echo "install.sh needs $tool" >&2; exit 1; }
@@ -70,16 +71,15 @@ fi
 cp "$source_dir/contrib/lights/lights.py" "$bin/lights"
 chmod 755 "$bin/lights"
 cp "$source_dir/systemd/bigscreen-remote.service" "$units/bigscreen-remote.service"
-systemctl --user daemon-reload
 
-# Only one program can hold the CEC adapter. Bigscreen's input handler takes it unless told not to.
-if command -v busctl >/dev/null 2>&1 &&
-   busctl --user set-property "$handler" /InputHandler "$handler" cecEnabled b false 2>/dev/null; then
-    echo "Turned off Bigscreen's own CEC (Settings > Input); Bigscreen Remote takes it over."
-else
-    echo "Warning: could not turn off Bigscreen's CEC. If the log says the CEC port is locked," >&2
-    echo "turn off CEC in Bigscreen's Settings > Input." >&2
-fi
+# Only one program can hold the CEC adapter, and Bigscreen's input handler opens it whatever its
+# settings say. This drop-in makes its unit skip starting for as long as Bigscreen Remote is
+# installed. Bigscreen loses its gamepad support; the TV's own remote is handled by the daemon.
+mkdir -p "$units/$handler_dropin"
+printf '[Unit]\nConditionPathExists=!%s\n' "$data" > "$units/$handler_dropin/bigscreen-remote.conf"
+systemctl --user daemon-reload
+systemctl --user stop "$handler_units" 2>/dev/null || true
+echo "Stopped Bigscreen's input handler and kept it from starting; Bigscreen Remote owns CEC now."
 
 # The scripts this replaces.
 if [ -e "$units/remote-lights.service" ]; then

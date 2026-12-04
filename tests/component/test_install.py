@@ -9,6 +9,8 @@ import pytest
 ROOT = Path(__file__).parents[2]
 
 FIXTURES = ROOT / "tests" / "fixtures"
+HANDLER_DROPIN = "app-org.kde.plasma.bigscreen.inputhandler@.service.d"
+HANDLER_UNITS = "app-org.kde.plasma.bigscreen.inputhandler@*.service"
 
 
 class Home:
@@ -37,6 +39,7 @@ class Home:
         self.config = self.home / ".config" / "bigscreen-remote" / "config.toml"
         self.unit = self.home / ".config" / "systemd" / "user" / "bigscreen-remote.service"
         self.data = self.home / ".local" / "share" / "bigscreen-remote"
+        self.dropin = self.unit.parent / HANDLER_DROPIN / "bigscreen-remote.conf"
 
     def run(self, script: str, *args: str, **env: str) -> subprocess.CompletedProcess:
         return subprocess.run(
@@ -82,17 +85,15 @@ def test_install_twice_reuses_the_venv(home):
     assert sum(call.startswith("pip install") for call in home.calls()) == 2
 
 
-def test_install_turns_bigscreen_cec_off(home):
+def test_install_keeps_bigscreens_input_handler_from_running(home):
     result = home.run("install.sh")
-    handler = "org.kde.plasma.bigscreen.inputhandler"
-    assert f"busctl --user set-property {handler} /InputHandler {handler} cecEnabled b false" in home.calls()
-    assert "Turned off Bigscreen's own CEC" in result.stdout
-
-
-def test_install_warns_when_bigscreen_cec_cannot_be_turned_off(home):
-    result = home.run("install.sh", STUB_BUSCTL_EXIT="1")
-    assert result.returncode == 0
-    assert "could not turn off Bigscreen's CEC" in result.stderr
+    assert home.dropin.read_text() == f"[Unit]\nConditionPathExists=!{home.data}\n"
+    calls = home.calls()
+    stop = f"systemctl --user stop {HANDLER_UNITS}"
+    assert calls.index("systemctl --user daemon-reload") < calls.index(stop)
+    assert calls.index(stop) < calls.index("systemctl --user restart bigscreen-remote.service")
+    assert "Stopped Bigscreen's input handler" in result.stdout
+    assert not any(call.startswith("busctl") for call in calls)
 
 
 def test_install_enables_and_starts_the_unit(home):
@@ -193,12 +194,12 @@ def test_uninstall_reverses_it_and_keeps_the_config(home):
     home.log.unlink()
     result = home.run("uninstall.sh")
     assert result.returncode == 0, result.stderr
-    handler = "org.kde.plasma.bigscreen.inputhandler"
     assert home.calls() == [
         "systemctl --user disable --now bigscreen-remote.service",
         "systemctl --user daemon-reload",
-        f"busctl --user set-property {handler} /InputHandler {handler} cecEnabled b true",
     ]
+    assert not home.dropin.parent.exists()
+    assert "comes back at the next login" in result.stdout
     assert not home.unit.exists()
     assert not home.data.exists()
     assert not (home.home / ".local" / "bin" / "lights").exists()

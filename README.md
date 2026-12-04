@@ -31,8 +31,9 @@ cd bigscreen-remote
 ```
 
 This creates a virtual environment in `~/.local/share/bigscreen-remote`, writes a default config
-if you have none, installs and starts the `bigscreen-remote` user service, and turns off
-Bigscreen's own CEC so the adapter is free. Run it again to upgrade; your config is never
+if you have none, installs and starts the `bigscreen-remote` user service, and stops Bigscreen's
+input handler and keeps it from starting, so the CEC adapter is free (Bigscreen loses its gamepad
+support until you uninstall). Run it again to upgrade; your config is never
 overwritten. `./uninstall.sh` removes everything but the config.
 
 ```sh
@@ -155,7 +156,7 @@ busctl --user get-property org.bigscreen.Remote /org/bigscreen/Remote org.bigscr
 | --- | --- | --- |
 | `Cannot grab /dev/input/event…` | Another program has the remote | Stop it; the daemon retries every 2 s |
 | `Cannot create virtual input devices` | `/dev/uinput` is not writable | Install `udev/70-bigscreen-remote.rules` |
-| `cec-client exited`, again and again | The CEC port is locked by another program | Turn off CEC in Bigscreen's Settings > Input; stop other CEC clients |
+| `cec-client exited`, again and again | The CEC port is locked by another program | Run `install.sh` again (it stops Bigscreen's input handler); stop other CEC clients |
 | `Cannot start cec-client` | Not installed | Install `cec-utils` |
 | `Cannot load the KWin script` | No KWin 6 on the session bus | Per-app buttons use their `default` |
 | `… is taken on the session bus` | The daemon is already running | `systemctl --user status bigscreen-remote` |

@@ -84,8 +84,8 @@ On the TV, as the desktop user:
 - [x] Stop and disable `remote-lights.service` (`install.sh` did it on 2026-12-04).
 - [ ] Remove `~/.local/bin/remote-lights.py` (its job moves to `contrib/lights/lights.py`, bound
       in the config).
-- [ ] Make `plasma-bigscreen-inputhandler` let go of the CEC adapter. See the first open item:
-      the `cecEnabled` property that `install.sh` sets does not do it.
+- [x] Make `plasma-bigscreen-inputhandler` let go of the CEC adapter. `install.sh` stops it and
+      writes a systemd user drop-in that keeps it from starting (see "Bigscreen's input handler").
 - [x] Create `~/.config/bigscreen-remote/lights.toml` from `contrib/lights/lights.example.toml`
       with the HyperHDR, LedFx and WLED addresses that `remote-lights.py` had hard-coded.
 - [ ] `keyd` is installed but inactive, with a config for the same remote (`/etc/keyd/default.conf`).
@@ -110,30 +110,23 @@ On GitHub:
       then `--apply`) with `CI_APP_ID` and `CI_APP_PRIVATE_KEY_FILE` set, for the ruleset,
       auto-merge and the Dependabot secrets.
 
+## Bigscreen's input handler
+
+`plasma-bigscreen-inputhandler` opens the CEC adapter at startup whatever its settings say; its
+`cecEnabled` property only stops it turning CEC keys into input, and nothing on its D-Bus
+interface closes the adapter. The owner chose daemon-owned CEC, so `install.sh` stops the handler
+and writes `~/.config/systemd/user/app-org.kde.plasma.bigscreen.inputhandler@.service.d/bigscreen-remote.conf`
+with a `ConditionPathExists=!` on the install folder: Plasma still launches the unit at login and
+systemd skips it. `uninstall.sh` removes the drop-in. The cost is Bigscreen's gamepad support.
+
 ## Open items
 
-- **The daemon cannot open the CEC adapter on the TV, and the owner has to choose the way out.**
-  `plasma-bigscreen-inputhandler` opens `/dev/ttyACM0` at startup whatever its settings say.
-  Its `cecEnabled` property (`CecEnabled=false` in `~/.config/plasma-bigscreen-inputhandlerrc`)
-  only stops it turning CEC keys into input; checked on 2026-12-04 by restarting the handler with
-  the setting off. Nothing on its D-Bus interface closes the adapter. The daemon then logs
-  `cec-client exited: unable to open the device on port /dev/ttyACM0`, keeps retrying, and
-  drops volume presses. Two ways out:
-  1. Keep the handler from running (it starts from
-     `/usr/share/applications/org.kde.plasma.bigscreen.inputhandler.desktop`). The daemon then
-     works as built. Bigscreen loses its gamepad support and its own handling of the TV remote;
-     the daemon's `cec.navigation` covers the TV remote.
-  2. Leave the handler alone and add a second CEC backend that calls it over D-Bus
-     (`org.kde.plasma.bigscreen.inputhandler`, object `/InputHandler`): `sendVolumeUp`,
-     `sendVolumeDown`, `sendMuteToggle`, `sendStandby`, `sendImageViewOn`, `sendActiveSource`,
-     `queryDevicePowerStatus`, `queryActiveSource`, `isActiveSource`. It has no raw frames, so
-     `cec = "tx ..."` actions and the audio-system fallback would not work, and no signals, so
-     power and input are only known by polling.
-  The design chose daemon-owned CEC partly on the wrong belief that the handler exposes no CEC
-  over D-Bus.
-- `cec-client`'s output format is taken from libcec's documented behaviour, with made-up
-  transcripts in `tests/fixtures/cec/`. Capture real ones on the TV with
-  `scripts/capture-cec.sh` and add them as fixtures.
+- The daemon's input reading on the TV: the TV does not answer Request Active Source while this
+  PC is the source, so the reading often stays `unknown`, and one run went `self` then `other`
+  for a reason not yet seen. Catch it with `bigscreen-remote run --verbose`, which logs every frame.
+- `tests/fixtures/cec/tv-safe-session.txt` is a real queries-only session from the TV (a TV, this
+  PC as Recorder 1 at 3.1.0.0, a "FireTV Sound+" audio system). A `scripts/capture-cec.sh full`
+  session, with volume, standby and power on, is still to be recorded.
 - The hardware checks of the plan's last task: on 2026-12-04 the service was started on the TV
   for a minute. It grabbed all four nodes of the remote, made its clones, loaded the KWin script,
   reported `plasmashell` as the active app and answered on D-Bus. Everything that needs CEC, and
