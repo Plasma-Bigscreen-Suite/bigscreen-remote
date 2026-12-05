@@ -21,6 +21,8 @@ adapter. Design: `docs/superpowers/specs/2026-12-04-bigscreen-remote-design.md`.
   CI gates it. No `# pragma: no cover` except on `if __name__ == "__main__":`.
 - Tests need no hardware, no D-Bus session and no `/dev/uinput`. Fake the evdev, uinput, CEC and
   KWin layers (`tests/fakes.py`, `tests/fixtures/`).
+  `tests/component/test_real_bus.py` starts its own private `dbus-daemon`, with no service files,
+  and is skipped where there is none.
 - No root at runtime, and no script runs `sudo`. No network listener.
 - The daemon must fail open: a failure in CEC, KWin, D-Bus or the config leaves the remote working
   as a plain keyboard. A key forwarded as pressed is always released, exactly once.
