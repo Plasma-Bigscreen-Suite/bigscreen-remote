@@ -80,7 +80,11 @@ chmod 755 "$bin/lights"
 cp "$source_dir/systemd/bigscreen-remote.service" "$units/bigscreen-remote.service"
 # The nightly update: a timer runs "bigscreen-remote update", which runs this copy of get.sh.
 cp "$source_dir/systemd/bigscreen-remote-update.service" "$source_dir/systemd/bigscreen-remote-update.timer" "$units/"
-cp "$source_dir/get.sh" "$data/get.sh"
+# The update runs while the old get.sh is still being read by its shell, which goes on reading
+# the file after this install returns: write the new one beside it and move it into place, so
+# that shell reads the rest of the old file and not part of the new one.
+cp "$source_dir/get.sh" "$data/get.sh.new"
+mv -f "$data/get.sh.new" "$data/get.sh"
 
 # The settings app: QML run by qml6, shown as a tile on the Bigscreen home screen. The tile runs
 # "bigscreen-remote settings", which brings back the copy that is open instead of starting another.

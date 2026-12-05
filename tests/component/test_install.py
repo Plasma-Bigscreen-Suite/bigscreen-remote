@@ -190,6 +190,7 @@ def test_install_turns_on_the_nightly_update(home):
     for name in ("bigscreen-remote-update.service", "bigscreen-remote-update.timer"):
         assert (home.unit.parent / name).read_text() == (ROOT / "systemd" / name).read_text()
     assert (home.data / "get.sh").read_text() == (ROOT / "get.sh").read_text()
+    assert not (home.data / "get.sh.new").exists()
     calls = home.calls()
     assert "systemctl --user enable --now bigscreen-remote-update.timer" in calls
     assert calls.index("systemctl --user daemon-reload") < calls.index(
@@ -381,7 +382,9 @@ OLD = "https://github.com/shreyasajj/bigscreen-remote"
 def test_an_install_of_0_4_1_updates_to_this_release_and_keeps_updating(home, tmp_path):
     """The nightly update runs the installed get.sh with the new tag. An install of 0.4.1 has the
     get.sh of 0.4.1, which still names the repository's old address; GitHub redirects that. The
-    release it installs brings its own get.sh, so the next update asks the new address."""
+    release it installs brings its own get.sh, so the next update asks the new address. The old
+    get.sh is still being read by its shell when the install replaces it, so the install must not
+    write into that file."""
     release = Release(home, tmp_path)
     source = tmp_path / "source" / "bigscreen-remote-9.9.9"
     source.mkdir(parents=True)
@@ -399,7 +402,8 @@ def test_an_install_of_0_4_1_updates_to_this_release_and_keeps_updating(home, tm
     def update():
         home.log.unlink(missing_ok=True)
         result = subprocess.run(
-            ["sh", str(installed)],
+            # The TV's sh is dash, which reads a script a block at a time as it goes.
+            [shutil.which("dash") or "sh", str(installed)],
             env={**home.env, **release.env, "BIGSCREEN_REMOTE_VERSION": "v9.9.9"},
             capture_output=True,
             text=True,
