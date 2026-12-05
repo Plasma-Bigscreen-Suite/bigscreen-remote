@@ -2,7 +2,7 @@
 
 import tomllib
 
-from bigscreen_remote import config
+from bigscreen_remote import config, presets
 from bigscreen_remote.settings import MARKER
 from tests.unit.test_settings import EXAMPLE, PLAY, Rig
 
@@ -137,3 +137,75 @@ def test_a_dbus_action_written_by_hand_is_labelled(tmp_path):
     rig = rig_with(tmp_path)
     tap = rig.button("info")["scopes"][0]["tap"]
     assert (tap["preset"], tap["custom"], tap["label"]) == ("", "", "D-Bus: Poke on org.bigscreen.Glance")
+
+
+GLANCE_STATE = """
+[state.glance]
+service = "org.bigscreen.Glance"
+path = "/org/bigscreen/Glance"
+interface = "org.bigscreen.Glance"
+property = "State"
+"""
+
+
+def test_a_timing_change_keeps_states_and_when_lists(tmp_path):
+    rig = rig_with(tmp_path)
+    assert rig.apply(op="set_timing", name="hold_ms", value=700) == ""
+    expected = tomllib.loads(HAND_WRITTEN)
+    expected["timing"] = {**expected.get("timing", {}), "hold_ms": 700}
+    data = rig.data()
+    assert data == expected
+    assert list(data["state"]) == ["glance", "assist"]
+    assert list(data["buttons"]) == ["lights", "power", "info", "only"]
+    config.parse(rig.path.read_text())
+
+
+def test_removing_a_button_takes_its_when_list_and_keeps_the_states(tmp_path):
+    rig = rig_with(tmp_path)
+    written = tomllib.loads(HAND_WRITTEN)
+    assert rig.apply(op="remove", button="only") == ""
+    data = rig.data()
+    assert "only" not in data["buttons"]
+    assert data["state"] == written["state"]
+    assert data["buttons"]["info"]["when"] == written["buttons"]["info"]["when"]
+    config.parse(rig.path.read_text())
+    assert rig.apply(op="remove", button="info") == ""
+    assert rig.data()["state"] == written["state"], "unused state tables stay"
+    config.parse(rig.path.read_text())
+
+
+def test_resetting_a_default_button_drops_its_when_list(tmp_path):
+    text = (
+        GLANCE_STATE
+        + '\n[buttons.lights]\nkey = "KEY_COMPOSE"\nglobal = { tap = { cec = "as" } }\n'
+        + 'when = [{ state = "glance", equals = "passive", tap = { cec = "mute" } }]\n'
+    )
+    rig = rig_with(tmp_path, text)
+    assert rig.apply(op="reset", button="lights") == ""
+    data = rig.data()
+    assert data["buttons"]["lights"] == presets.default_buttons()["lights"]
+    assert data["state"] == tomllib.loads(GLANCE_STATE)["state"]
+    config.parse(rig.path.read_text())
+
+
+def test_resetting_every_button_keeps_the_state_tables(tmp_path):
+    rig = rig_with(tmp_path)
+    assert rig.apply(op="reset_all") == ""
+    data = rig.data()
+    assert data["buttons"] == presets.default_buttons()
+    assert data["state"] == tomllib.loads(HAND_WRITTEN)["state"]
+    config.parse(rig.path.read_text())
+
+
+def test_a_condition_on_a_navigation_key_survives_a_change_to_its_hold(tmp_path):
+    text = (
+        GLANCE_STATE
+        + '\n[buttons.back]\nkey = "KEY_BACK"\n'
+        + 'when = [{ state = "glance", equals = "fullscreen", tap = { keys = ["KEY_ESC"] } }]\n'
+    )
+    rig = rig_with(tmp_path, text)
+    when = tomllib.loads(text)["buttons"]["back"]["when"]
+    assert rig.set("back", "default", "hold", PLAY) == ""
+    assert rig.data()["buttons"]["back"]["when"] == when
+    assert rig.set("back", "default", "hold", None) == ""
+    assert rig.data()["buttons"]["back"] == {"key": "KEY_BACK", "when": when}
