@@ -25,6 +25,11 @@ adapter. Design: `docs/superpowers/specs/2026-12-04-bigscreen-remote-design.md`.
 - The daemon must fail open: a failure in CEC, KWin, D-Bus or the config leaves the remote working
   as a plain keyboard. A key forwarded as pressed is always released, exactly once.
 - The CI workflows come from `shreyasajj/ci` at `@latest`. Change shared behaviour there, not here.
+- Every merged change is installed on televisions by the nightly update, unattended. A config
+  that an earlier release accepted must keep its meaning, and the settings app must write back
+  everything it reads: what it does not edit (`[state.NAME]`, a button's `when` list) it keeps.
+- The repository is `Plasma-Bigscreen-Suite/bigscreen-remote`. `get.sh`, `update.py`, the app and
+  the README name it; `tests/unit/test_update.py` checks that they agree.
 
 ## Layout
 
@@ -33,6 +38,7 @@ src/bigscreen_remote/
   keycodes.py   name <-> code table (no evdev import)
   ports.py      Protocols and small shared types
   actions.py    action specs, parser registry, ActionRunner
+  busnames.py   the syntax of D-Bus names, for the dbus action and [state.NAME] tables
   config.py     TOML -> frozen dataclasses, validation
   tomlwriter.py writes TOML (the standard library only reads it)
   presets.py    ready-made actions for the settings app; data/presets.toml, data/defaults.toml
@@ -42,7 +48,8 @@ src/bigscreen_remote/
   update.py     the nightly update: runs get.sh when a newer release is out
   router.py     key decision state machine (no I/O, time injected)
   cec/          frames (codec), client (cec-client supervisor), tv (TV model)
-  adapters/     evdev_io, kwin, dbus_api, sleep
+  adapters/     evdev_io, kwin, dbus_api, sleep, bus_calls (the dbus action), states (the
+                properties a button's `when` list tests)
   kwin/         active-app.js, the KWin script
   daemon.py     wiring, signals, reload
   cli.py        run, check-config, keys

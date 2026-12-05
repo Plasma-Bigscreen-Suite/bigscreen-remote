@@ -5,8 +5,9 @@ remote, the kind whose receiver shows up as a keyboard. It runs as your own user
 
 - **passes keys through**: Home, Back, OK, arrows and the air mouse behave exactly as before;
 - **sends volume to the TV over HDMI-CEC** instead of changing the PC's volume;
-- **makes any button programmable**: send keys, run a command or send a CEC command, the same in
-  every app or different per app, on tap or on hold;
+- **makes any button programmable**: send keys, run a command, send a CEC command or call a D-Bus
+  method, the same in every app, different per app, or depending on what is on screen, on tap or
+  on hold;
 - **wakes the TV**: with the TV off, any press turns it on and switches it to the PC; with the TV
   on another input, a press switches it back. That press is not passed on;
 - **owns the CEC adapter** and offers it to other local software over D-Bus.
@@ -45,6 +46,19 @@ or `systemctl --user disable --now bigscreen-remote-update.timer`, turns it off.
 `BIGSCREEN_REMOTE_VERSION=v1.2.3` before `sh` installs that release. Options for `install.sh` go
 after `sh -s --`, as in `... | sh -s -- --no-start`.
 
+### Upgrade notes
+
+- **`dbus` actions, `[state.NAME]` tables and `when` lists need a release newer than 0.4.1.**
+  A config file is checked strictly, so an older daemon rejects a file that
+  uses any of them: at start it does not run, and on a reload it keeps the config it had and logs
+  the problems. Upgrade first, then edit the config. A config written for an older release reads
+  and behaves exactly as before; nothing has to be changed in it. Going back to an older release
+  means taking those three things out of the file first.
+- The repository moved from `shreyasajj/bigscreen-remote` to
+  `Plasma-Bigscreen-Suite/bigscreen-remote`. An install made from the old address keeps updating:
+  GitHub redirects the old address, and the first update brings the new one with it. Nothing has
+  to be done by hand.
+
 ```sh
 journalctl --user -u bigscreen-remote -f      # follow the log
 systemctl --user restart bigscreen-remote
@@ -57,7 +71,8 @@ remote: arrows, OK and Back.
 
 - **Buttons.** Each button has a "press" and a "hold" action, the same in every app or different
   per app. Pick an action from the ready-made list (open an app, media keys, lights, TV off,
-  suspend ...) or type your own command, keys or CEC command.
+  suspend, the assistant, overlays, the screensaver ...) or type your own command, keys or CEC
+  command.
 - **Add a button.** Choose it, then press the button on the remote. Every button counts on that
   screen, Back too; to cancel, wait for the countdown.
 - **Timing.** How long a hold is, and how long the volume waits before it repeats and how often.
@@ -71,7 +86,10 @@ volume wherever nothing else is set for them.
 Only one copy of the app is ever open: pressing its tile again brings back the one that is open.
 
 The first save rewrites `config.toml` without the comments typed into it and keeps the file as
-it was as `config.toml.bak`. Wake and sleep settings are only in the file.
+it was as `config.toml.bak`. Wake and sleep settings are only in the file. So are `[state.NAME]`
+tables and a button's `when` list ("A button that depends on what is on screen", below): the app
+says how many such actions a button has, keeps them exactly as they are on every save, and does
+not edit them. Removing or resetting a button in the app removes its `when` list with it.
 
 Add your own ready-made actions in `~/.config/bigscreen-remote/presets.toml`:
 
@@ -153,7 +171,8 @@ tap = { keys = ["KEY_LEFTCTRL", "KEY_F"] }
 tap = { cec = "tx 15:44:41" }
 ```
 
-A button has `global`, or `apps` and `default`, never both: such a file is rejected.
+A button has `global`, or `apps` and `default`, never both: such a file is rejected. Either can
+be combined with a `when` list, which is tried first (see below).
 
 Where nothing is set, the key does what it normally does: it is passed on, or, for a volume key,
 it changes the volume. That is so in an app with no entry when the button has no `default`, and
@@ -165,10 +184,102 @@ for the short press of a button that only has `hold`. A volume key can be a butt
 | command | `{ command = ["systemctl", "suspend"] }` | Runs a program, no shell; killed after `timeout_s` (default 10) |
 | cec | `{ cec = "mute" }` | `on`, `standby`, `as` (switch the TV to the PC), `volup`, `voldown`, `mute` |
 | cec, raw | `{ cec = "tx 15:44:41" }` | Sends one CEC frame |
+| dbus | `{ dbus = { service = "org.example.App", path = "/org/example/App", interface = "org.example.App", method = "Show", args = ["text", 3] } }` | Calls one method on the session bus and does not wait for it |
+| nothing | `{ nothing = true }` | Takes the button and does nothing |
 
 `tap` and `hold` each take one action or a list of them. With only `tap`, the action runs the
 moment the button goes down; add `repeat = true` to repeat it while held. With `hold`, `tap` runs
 on release if the button was let go before `hold_ms`.
+
+### D-Bus actions
+
+A `dbus` action calls one method of another program on the **session bus**. `service`, `path`,
+`interface` and `method` are required and are checked against the D-Bus rules for such names when
+the file is read; `args` is optional.
+
+| In `args` | Sent as |
+| --- | --- |
+| text, `"..."` | `s` (string) |
+| a whole number from -2147483648 to 2147483647 | `i` (32-bit integer) |
+| a whole number beyond that, within 64 bits | `x` (64-bit integer) |
+| a number with a decimal point, `0.5` | `d` (double); `inf` and `nan` are refused |
+| `true`, `false` | `b` (boolean) |
+
+Nothing else can be sent: no lists, no tables, no other integer widths. A method that needs
+those cannot be called this way.
+
+The call is made and forgotten: the daemon does not wait for it, a button is never held up by it,
+and its answer is not used. An answer that is an error, no answer within 5 seconds, a service that
+is not running, and a session bus that is not there are each one line in the log and nothing more;
+the call is not tried again. If D-Bus knows how to start the service, the call starts it, as any
+D-Bus call does.
+
+In a text argument, `{id}` is replaced with a new random identifier (a UUID) at every press, the
+same one in every argument of that action. It exists because the components of the Plasma
+Bigscreen Suite want a unique `id` in each request. It is the only thing ever filled in: nothing
+from the key, the app, the environment or any state can be put into a call, and there is no way
+to write a literal `{id}`.
+
+The ready-made actions for the assistant (Assist), overlays (Glance) and the screensaver (Ambient)
+are such calls, for example:
+
+```toml
+tap = { dbus = { service = "org.bigscreen.Glance", path = "/org/bigscreen/Glance", interface = "org.bigscreen.Glance", method = "Execute", args = ['{"id": "{id}", "command": "expand"}'] } }
+```
+
+They are offered in the Remote Settings app and do nothing until one is given to a button. With
+the component not installed or not running, the press only writes a line to the log.
+
+### A button that depends on what is on screen
+
+A `[state.NAME]` table names a D-Bus property on the session bus, and a button's `when` list
+says what the button does while that property has a given value:
+
+```toml
+[state.glance]
+service = "org.bigscreen.Glance"
+path = "/org/bigscreen/Glance"
+interface = "org.bigscreen.Glance"
+property = "State"
+
+[buttons.info]
+key = "KEY_INFO"
+when = [
+    { state = "glance", equals = "passive", tap = { dbus = { service = "org.bigscreen.Glance", path = "/org/bigscreen/Glance", interface = "org.bigscreen.Glance", method = "Execute", args = ['{"id": "{id}", "command": "expand"}'] } } },
+    { state = "glance", equals = "fullscreen", tap = { dbus = { service = "org.bigscreen.Glance", path = "/org/bigscreen/Glance", interface = "org.bigscreen.Glance", method = "Execute", args = ['{"id": "{id}", "command": "minimize"}'] } } },
+]
+```
+
+With a small overlay on screen this button makes it full screen; with a full-screen one it makes
+it small again; at any other time the key does what it did before. This is an example, not a
+default: it is in `config/config.example.toml` as comments.
+
+- Each entry has `state` (the NAME of a `[state.NAME]` table; a name with no table is a mistake
+  and the file is rejected), then either `equals = "value"` or `in = ["value", "other"]`, then
+  `tap`, `hold` and `repeat` exactly as in any other binding. Inline tables stay on one line each.
+- The list is tried **before** `global`, `apps` and `default`, in the order written, and the first
+  entry that holds wins. When none holds, the button does what it does without the list:
+  `global`, or the focused app's entry in `apps`, or `default`. `when` goes with either kind of
+  button (the rule that `global` excludes `apps` and `default` is unchanged), and a button may
+  have `when` alone: then, when no entry holds, the key does what it normally does.
+- An entry does not hold while the service is not running, while the property cannot be read,
+  before its first value has arrived, when the session bus is missing, and when the value is
+  something else. So a button keeps its usual behaviour when a component is not installed or
+  shows nothing.
+- The daemon keeps the values up to date from the service's `PropertiesChanged` signals; nothing
+  is asked on the bus when a button is pressed. What a press does is decided when the button goes
+  down and stays decided until it is let go, whatever changes meanwhile, as with per-app bindings.
+- Values are compared as text, exactly: a text property as it is, a boolean as `true` or `false`,
+  a whole number in decimal digits. A property of any other type matches nothing.
+- Reading a state never starts its service.
+
+The wake rule comes first: a press that wakes the TV or brings it back to the PC is swallowed
+before any binding, `when` included.
+
+Back needs no entry: while Glance shows something interactive or full screen it has the keyboard,
+the remote's Back key reaches it like any other key, and Glance closes what it shows. That changes
+only if Back has been made a button here; then give that button a `when` entry that sends
+`{ keys = ["KEY_BACK"] }` for those states.
 
 ### Wake
 
@@ -197,6 +308,26 @@ Session bus, name `org.bigscreen.Remote`, object `/org/bigscreen/Remote`, interf
 busctl --user call org.bigscreen.Remote /org/bigscreen/Remote org.bigscreen.Remote VolumeUp
 busctl --user get-property org.bigscreen.Remote /org/bigscreen/Remote org.bigscreen.Remote TvPower
 ```
+
+## Security
+
+- Everything here runs as your own user, and the session bus is trusted as that user.
+- The config file belongs to you, and what is in it is carried out with your rights: a `command`
+  action runs any program you could run, and a `dbus` action can call any method on the session
+  bus that you could call yourself, with fixed arguments written in the file. Neither gives a
+  button more rights than you have. Whoever can write `~/.config/bigscreen-remote/config.toml`
+  can do both, so keep the file writable by you alone.
+- State conditions only read: the daemon calls `Get` on the properties named in `[state.NAME]`
+  tables and listens for their changes. It never sets a property and never starts a service to
+  read one. A program on the session bus that owns a name used in a `[state.NAME]` table decides
+  which of that button's `when` entries applies; it cannot make the button do anything that is
+  not written in the config.
+- Any program on the session bus can already call `org.bigscreen.Remote.Settings.Apply`, which
+  changes the buttons, and so set a button to a command or a D-Bus call. That was so before
+  `dbus` actions existed and they do not widen it: the session bus is not a boundary between
+  programs of the same user. Programs kept off the session bus (a sandbox with no bus access)
+  cannot.
+- D-Bus calls and state reads use the session bus only, never the system bus.
 
 ## Troubleshooting
 

@@ -62,6 +62,8 @@ reclaim_gaps_s = [2, 4, 8, 16, 32, 64]   # claim the input again at these gaps a
 #     { command = ["program", "arg"] }              run a program (timeout_s = 10)
 #     { cec = "mute" }                              on, standby, as, volup, voldown, mute
 #     { cec = "tx 15:44:41" }                       a raw CEC frame
+#     { dbus = { service = "org.example.App", path = "/org/example/App", interface = "org.example.App", method = "Show", args = ["text", 3, 0.5, true] } }
+#                                                   call a method on the session bus (see below)
 #     { nothing = true }                            take the button and do nothing
 # With only "tap", the action runs on press (add repeat = true to repeat while held). With "hold",
 # "tap" runs on release if the button was let go before hold_ms.
@@ -74,3 +76,31 @@ global = { tap = { command = ["lights", "cycle"] }, hold = { command = ["lights"
 # Tap suspends the PC; hold opens the desktop's menu to log out, restart or shut down.
 key = "KEY_POWER"
 global = { tap = { command = ["systemctl", "suspend"] }, hold = { command = ["qdbus6", "org.kde.LogoutPrompt", "/LogoutPrompt", "promptAll"] } }
+
+# A button that depends on what is on screen.
+#
+# A [state.NAME] table names a D-Bus property on the session bus. A button's "when" list is tried
+# first, in order, and the first entry whose state has the value given wins; each entry has
+# equals = "value" or in = ["value", ...], and tap, hold and repeat like any binding. When no entry
+# holds (also when the service is not running), the button does what "global", or "apps" and
+# "default", say, and with none of those the key does what it normally does.
+#
+# A dbus action calls one method and does not wait for it. Its args are text, whole numbers,
+# numbers and true/false. In a text argument, {id} becomes a new identifier at each press.
+#
+# The example below is not a default; remove the "# " in front of each line to use it. With a
+# small Glance overlay on screen the button makes it full screen, with a full-screen one it makes
+# it small again, and at any other time the key is passed on as before.
+#
+# [state.glance]
+# service = "org.bigscreen.Glance"
+# path = "/org/bigscreen/Glance"
+# interface = "org.bigscreen.Glance"
+# property = "State"
+#
+# [buttons.info]
+# key = "KEY_INFO"
+# when = [
+#     { state = "glance", equals = "passive", tap = { dbus = { service = "org.bigscreen.Glance", path = "/org/bigscreen/Glance", interface = "org.bigscreen.Glance", method = "Execute", args = ['{"id": "{id}", "command": "expand"}'] } } },
+#     { state = "glance", equals = "fullscreen", tap = { dbus = { service = "org.bigscreen.Glance", path = "/org/bigscreen/Glance", interface = "org.bigscreen.Glance", method = "Execute", args = ['{"id": "{id}", "command": "minimize"}'] } } },
+# ]

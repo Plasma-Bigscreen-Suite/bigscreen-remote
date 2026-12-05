@@ -58,3 +58,41 @@ Checked by the owner with the remote in hand, the service running, and the log f
 | 7 | Pass, both cases. The log shows `TV is in standby: turning it on`, power on about 5 s later, and `input other` back to `input self` within a second. |
 | 8 | Pass for tap and hold. LedFx did not answer on `localhost:8888`, so its step in the cycle only logged an error. Per-app bindings are not checked. |
 | 4, 9, 10, 11, 12 | Not done. For 11 the call returned without error; nobody watched the volume. |
+
+## D-Bus actions and state conditions: still to do on the TV, with the owner present
+
+Added with the `dbus` action, `[state.NAME]` and `when`. The automated tests run the daemon
+against a stand-in session bus; none of the steps below has been run on a television, and none
+can be until Glance, Assist and Ambient are installed there.
+
+Before starting: Remote Settings, About, shows a version newer than 0.4.1, and
+`journalctl --user -u bigscreen-remote -f` is open over SSH.
+
+1. Nothing changed for an existing config: with the config as it was, every button does what it
+   did (lights tap and hold, power, volume, arrows, OK, Back, Home).
+2. Put the example from `config/config.example.toml` into `config.toml` with the key of a spare
+   button (`bigscreen-remote keys` names it), then `bigscreen-remote check-config`. The log says
+   `Config reloaded`.
+3. With **nothing** on screen from Glance (`busctl --user get-property org.bigscreen.Glance
+   /org/bigscreen/Glance org.bigscreen.Glance State` says `idle`), press the button: it does
+   exactly what it did before step 2 (for a key no app uses: nothing). No `Button ...: press`
+   line appears in the log.
+4. Show a passive camera overlay (from Home Assistant, or `plasma-glance show ...`); `State` is
+   `passive`. Press the same button: the overlay becomes full screen, and the log says
+   `Button info: press`.
+5. Press it again while the overlay is full screen: it becomes small again.
+6. With an experience open full screen, press **Back** on the remote: Glance closes it and the
+   app that was open before has the focus again. Nothing about Back is in the config for this.
+7. Stop Glance (`systemctl --user stop` its unit) and press the button: as in step 3. Start
+   Glance again, show an overlay, press: as in step 4, without restarting `bigscreen-remote`.
+8. Hold the button down while a passive overlay disappears by itself, then let go: nothing is
+   sent to the app underneath (the press was decided when the button went down).
+9. In Remote Settings, give a button "Assistant: listen", then "Open TV controls", "Screensaver:
+   start": each does it. With the component stopped, the press does nothing and the log has one
+   line, `... refused: org.freedesktop.DBus.Error.ServiceUnknown`.
+10. In Remote Settings, open the button of step 2: the page says "2 actions set in the file".
+    Change another button there, then look at `config.toml`: `[state.glance]` and the `when`
+    list are still in it, and step 4 still works.
+11. An install of 0.4.1 made from the old address (`shreyasajj/bigscreen-remote`) updates to this
+    release with `bigscreen-remote update`, and `bigscreen-remote update` after that says it is
+    the latest version (it now asks the new address).
