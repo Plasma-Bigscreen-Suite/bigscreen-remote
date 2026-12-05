@@ -169,6 +169,8 @@ class Settings:
             "saved": True,
             "mode": mode,
             "scopes": scopes,
+            # How many state-dependent actions the file sets for it; the app does not edit them.
+            "when": len(table["when"]) if isinstance(table.get("when"), list) else 0,
         }
 
     def _lights(self) -> dict[str, Any]:
@@ -427,8 +429,10 @@ def _volume_keys(data: Mapping[str, Any]) -> dict[str, None]:
 
 def _tidy(buttons: dict[str, Any], name: str) -> None:
     """Drop what a change left empty, keep a navigation key's plain press, and remove the button
-    when it no longer does anything of its own."""
+    when it no longer does anything of its own. The `when` list of a button is set in the file:
+    it is never changed here, and a button that has one is never removed for being empty."""
     table = buttons[name]
+    conditional = "when" in table
     key = table.get("key")
     passes = {"keys": [key]}
     navigation = key in NAVIGATION_KEYS
@@ -439,7 +443,10 @@ def _tidy(buttons: dict[str, Any], name: str) -> None:
 
     if "global" in table:
         if empty(table["global"]):
-            del buttons[name]
+            if conditional:
+                del table["global"]
+            else:
+                del buttons[name]
         elif navigation:
             table["global"] = {**table["global"], "tap": passes}
         return
@@ -453,7 +460,8 @@ def _tidy(buttons: dict[str, Any], name: str) -> None:
     if empty(table.get("default")):
         table.pop("default", None)
         if not apps:
-            del buttons[name]
+            if not conditional:
+                del buttons[name]
         elif navigation:
             table["default"] = {"tap": passes, "repeat": True}
     elif navigation:
