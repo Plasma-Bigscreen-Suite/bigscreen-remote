@@ -2,6 +2,8 @@
 
 import logging
 
+import pytest
+
 from bigscreen_remote.actions import CecSpec
 from tests.fakes import FakeStates
 from tests.unit.router_helpers import Rig, key
@@ -140,3 +142,13 @@ def test_the_wake_rule_still_comes_first():
     rig.release("KEY_INFO")
     assert rig.ran == []
     assert rig.sink.events == []
+
+
+@pytest.mark.parametrize("value", ["passive", "interactive", "fullscreen"])
+def test_back_is_passed_on_whatever_glance_shows(value):
+    """Glance handles Back itself while it has the keyboard; the remote only passes the key on."""
+    rig = Rig(INFO, FakeStates(glance=value))
+    rig.press("KEY_BACK")
+    rig.release("KEY_BACK")
+    assert rig.ran == []
+    assert rig.sink.events == [key("KEY_BACK", 1), key("KEY_BACK", 0)]
