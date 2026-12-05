@@ -1,7 +1,7 @@
 #!/bin/sh
 # Install or upgrade Bigscreen Remote from its latest release, with one line:
 #
-#   curl -fsSL https://raw.githubusercontent.com/shreyasajj/bigscreen-remote/main/get.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/Plasma-Bigscreen-Suite/bigscreen-remote/main/get.sh | sh
 #
 # Options are passed on to the release's install.sh, after "sh -s --":
 #
@@ -13,7 +13,7 @@ set -eu
 
 # All of it is in a function, so a download that stops halfway runs nothing.
 main() {
-    repo=shreyasajj/bigscreen-remote
+    repo=Plasma-Bigscreen-Suite/bigscreen-remote
     version=${BIGSCREEN_REMOTE_VERSION:-}
 
     for tool in curl tar; do

@@ -33,17 +33,17 @@ def test_latest_reads_the_tag_from_where_the_latest_release_page_leads():
     def opener(url, timeout):
         asked.append((url, timeout))
         page = io.BytesIO()
-        page.url = "https://github.com/shreyasajj/bigscreen-remote/releases/tag/v1.4.0"
+        page.url = "https://github.com/Plasma-Bigscreen-Suite/bigscreen-remote/releases/tag/v1.4.0"
         return page
 
     assert update.latest(opener) == "v1.4.0"
-    assert asked == [("https://github.com/shreyasajj/bigscreen-remote/releases/latest", 20)]
+    assert asked == [("https://github.com/Plasma-Bigscreen-Suite/bigscreen-remote/releases/latest", 20)]
 
 
 def test_latest_fails_when_there_is_no_release():
     def opener(url, timeout):
         page = io.BytesIO()
-        page.url = "https://github.com/shreyasajj/bigscreen-remote/releases"
+        page.url = "https://github.com/Plasma-Bigscreen-Suite/bigscreen-remote/releases"
         return page
 
     with pytest.raises(RuntimeError, match="latest release"):
@@ -131,3 +131,21 @@ def test_a_failed_update_is_tried_again_a_few_times():
     assert "RestartSec=5min" in service
     assert "StartLimitBurst=4" in service
     assert "StartLimitIntervalSec=1h" in service
+
+
+REPOSITORY = "Plasma-Bigscreen-Suite/bigscreen-remote"
+
+
+def test_every_address_names_the_repository_where_it_is_now():
+    """The repository moved from shreyasajj; GitHub redirects the old address, but nothing here
+    relies on that any more."""
+    assert f"https://github.com/{REPOSITORY}/releases/latest" == update.LATEST
+    get = (ROOT / "get.sh").read_text()
+    assert f"\n    repo={REPOSITORY}\n" in get
+    assert f"raw.githubusercontent.com/{REPOSITORY}/main/get.sh" in get
+    assert f"api.github.com/repos/{REPOSITORY}/releases/latest" in (ROOT / "ui" / "Backend.qml").read_text()
+    one_line = f"curl -fsSL https://raw.githubusercontent.com/{REPOSITORY}/main/get.sh | sh"
+    assert one_line in (ROOT / "ui" / "Main.qml").read_text()
+    assert one_line in (ROOT / "README.md").read_text()
+    for path in ("get.sh", "src/bigscreen_remote/update.py", "ui/Backend.qml", "ui/Main.qml"):
+        assert "shreyasajj" not in (ROOT / path).read_text(), path

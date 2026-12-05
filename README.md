@@ -25,7 +25,7 @@ keyboard.
 ## Install
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/shreyasajj/bigscreen-remote/main/get.sh | sh
+curl -fsSL https://raw.githubusercontent.com/Plasma-Bigscreen-Suite/bigscreen-remote/main/get.sh | sh
 ```
 
 That downloads the latest release and runs its `install.sh`. From a checkout, run `./install.sh`
