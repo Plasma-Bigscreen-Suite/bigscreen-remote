@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 from urllib.request import urlopen
 
-LATEST = "https://github.com/shreyasajj/bigscreen-remote/releases/latest"
+LATEST = "https://github.com/Plasma-Bigscreen-Suite/bigscreen-remote/releases/latest"
 
 
 def newer(one: str, other: str) -> bool:

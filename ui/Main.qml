@@ -228,8 +228,17 @@ Window {
                     });
                 if (!button)
                     return rows;
+                // Actions that depend on what is on screen are written in config.toml, in the
+                // button's "when" list. They are shown, kept as they are, and not edited here.
+                if (button.when > 0)
+                    rows.push({
+                        section: "Depending on what is on screen",
+                        title: button.when === 1 ? "1 action set in the file" : button.when + " actions set in the file",
+                        detail: "Tried first; the actions above apply when none of them does",
+                        enabled: false
+                    });
                 rows.push({
-                    section: perApp ? "" : "This button",
+                    section: button.when > 0 || !perApp ? "This button" : "",
                     title: perApp ? "Make it the same in every app" : "Make it different per app",
                     detail: perApp ? "Keeps what it does in every other app" : "What it does now becomes \"in every other app\"",
                     run: () => window.apply({ op: "set_mode", button: name, mode: perApp ? "global" : "apps" })
@@ -541,7 +550,7 @@ Window {
                         x: window.u * 0.8
                         width: parent.width - window.u * 1.6
                         wrapMode: Text.WrapAnywhere
-                        text: "curl -fsSL https://raw.githubusercontent.com/shreyasajj/bigscreen-remote/main/get.sh | sh"
+                        text: "curl -fsSL https://raw.githubusercontent.com/Plasma-Bigscreen-Suite/bigscreen-remote/main/get.sh | sh"
                         color: window.ink
                         font.family: "monospace"
                         font.pixelSize: window.u * 0.72

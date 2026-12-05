@@ -1,7 +1,8 @@
 """Decides what each key of the remote does.
 
 The decision for a key is made when it is pressed and kept until it is released, so a press and
-its release always go the same way, whatever changes in between.
+its release always go the same way, whatever changes in between: the focused app, or a state
+that a `when` condition tests.
 
 A key does what it normally does wherever nothing else is set for it: a volume key changes the
 volume, any other key is passed on. That holds for a button with no action in the app that is
@@ -14,7 +15,7 @@ from enum import Enum
 
 from . import keycodes
 from .config import Binding, Config
-from .ports import AppTracker, Clock, Handle, InputEvent, KeySink, TvPort, VolumeStep
+from .ports import AppTracker, Clock, Handle, InputEvent, KeySink, StateSource, TvPort, VolumeStep
 
 log = logging.getLogger(__name__)
 
@@ -41,7 +42,15 @@ class _Held:
 
 class Router:
     def __init__(
-        self, config: Config, *, sink: KeySink, tv: TvPort, apps: AppTracker, actions, clock: Clock
+        self,
+        config: Config,
+        *,
+        sink: KeySink,
+        tv: TvPort,
+        apps: AppTracker,
+        actions,
+        clock: Clock,
+        states: StateSource | None = None,
     ) -> None:
         self.config = config
         self.sink = sink
@@ -49,6 +58,7 @@ class Router:
         self.apps = apps
         self.actions = actions
         self.clock = clock
+        self.states = states
         self._held: dict[tuple[str, int], _Held] = {}
         self._capture: Callable[[str], None] | None = None
 
@@ -99,7 +109,7 @@ class Router:
             self._held[key] = _Held(_Kind.SWALLOW)
             return
         button = self.config.buttons.get(event.code)
-        binding = button.binding_for(self.apps.active_app) if button is not None else None
+        binding = button.binding_for(self.apps.active_app, self._state) if button is not None else None
         if binding is None:
             step = self._volume_step(event.code)
             if step is not None:
@@ -133,6 +143,17 @@ class Router:
                 self._run(held, held.binding.tap, "press")
             else:
                 self._normal_tap(event.code)
+
+    def _state(self, name: str) -> str | None:
+        """The value of a state a `when` condition tests; None, which matches nothing, if it
+        cannot be told."""
+        if self.states is None:
+            return None
+        try:
+            return self.states.value(name)
+        except Exception:
+            log.exception("Reading the state %s failed; its conditions do not apply", name)
+            return None
 
     def _gated(self) -> bool:
         try:

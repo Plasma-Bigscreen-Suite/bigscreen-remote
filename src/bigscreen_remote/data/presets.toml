@@ -9,6 +9,11 @@
 #   ask     optional: "app", "key" or "text". The app asks for one and puts it where the action
 #           says {app}, {key} or {text}.
 #   label   optional: how a chosen action is shown; {value} is what was picked.
+#
+# The "dbus" actions below call Execute on a Plasma Bigscreen Suite component (Glance, Ambient,
+# Assist) with a fixed JSON request. {id} in a text argument becomes a new identifier at each
+# press, as those requests need one. A press does nothing but write a log line while the
+# component is not installed; where D-Bus knows how to start it, the press starts it.
 
 [[preset]]
 id = "open-app"
@@ -115,6 +120,60 @@ id = "power-menu"
 name = "Power menu: log out, restart, shut down"
 group = "PC"
 action = { command = ["qdbus6", "org.kde.LogoutPrompt", "/LogoutPrompt", "promptAll"] }
+
+[[preset]]
+id = "assist-activate"
+name = "Assistant: listen"
+group = "Assistant"
+action = { dbus = { service = "org.bigscreen.Assist", path = "/org/bigscreen/Assist", interface = "org.bigscreen.Assist", method = "Execute", args = ['{"id": "{id}", "command": "activate", "source": "remote"}'] } }
+
+[[preset]]
+id = "assist-cancel"
+name = "Assistant: cancel"
+group = "Assistant"
+action = { dbus = { service = "org.bigscreen.Assist", path = "/org/bigscreen/Assist", interface = "org.bigscreen.Assist", method = "Execute", args = ['{"id": "{id}", "command": "cancel"}'] } }
+
+[[preset]]
+id = "glance-expand"
+name = "Overlay: expand to full screen"
+group = "Overlays"
+action = { dbus = { service = "org.bigscreen.Glance", path = "/org/bigscreen/Glance", interface = "org.bigscreen.Glance", method = "Execute", args = ['{"id": "{id}", "command": "expand"}'] } }
+
+[[preset]]
+id = "glance-minimize"
+name = "Overlay: make small again"
+group = "Overlays"
+action = { dbus = { service = "org.bigscreen.Glance", path = "/org/bigscreen/Glance", interface = "org.bigscreen.Glance", method = "Execute", args = ['{"id": "{id}", "command": "minimize"}'] } }
+
+[[preset]]
+id = "glance-dismiss"
+name = "Overlay: close"
+group = "Overlays"
+action = { dbus = { service = "org.bigscreen.Glance", path = "/org/bigscreen/Glance", interface = "org.bigscreen.Glance", method = "Execute", args = ['{"id": "{id}", "command": "dismiss"}'] } }
+
+[[preset]]
+id = "glance-toggle"
+name = "Overlay: expand or make small"
+group = "Overlays"
+action = { dbus = { service = "org.bigscreen.Glance", path = "/org/bigscreen/Glance", interface = "org.bigscreen.Glance", method = "Execute", args = ['{"id": "{id}", "command": "toggle"}'] } }
+
+[[preset]]
+id = "glance-tv-controls"
+name = "Open TV controls"
+group = "Overlays"
+action = { dbus = { service = "org.bigscreen.Glance", path = "/org/bigscreen/Glance", interface = "org.bigscreen.Glance", method = "Execute", args = ['{"id": "{id}", "command": "open", "experience": "tv-controls"}'] } }
+
+[[preset]]
+id = "ambient-start"
+name = "Screensaver: start"
+group = "Screensaver"
+action = { dbus = { service = "org.bigscreen.Ambient", path = "/org/bigscreen/Ambient", interface = "org.bigscreen.Ambient", method = "Execute", args = ['{"id": "{id}", "command": "start", "reason": "remote"}'] } }
+
+[[preset]]
+id = "ambient-stop"
+name = "Screensaver: stop"
+group = "Screensaver"
+action = { dbus = { service = "org.bigscreen.Ambient", path = "/org/bigscreen/Ambient", interface = "org.bigscreen.Ambient", method = "Execute", args = ['{"id": "{id}", "command": "stop"}'] } }
 
 [[preset]]
 id = "nothing"

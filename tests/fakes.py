@@ -122,3 +122,30 @@ class FakeActions:
 
     def run(self, spec: object, *, owner: str) -> None:
         self.ran.append((spec, owner))
+
+
+class FakeBusCaller:
+    """Records the D-Bus calls an action asks for."""
+
+    def __init__(self, connected: bool = True) -> None:
+        self.connected = connected
+        self.calls: list[tuple] = []
+
+    def call(self, service, path, interface, method, signature, args, *, timeout_s, owner) -> bool:
+        if not self.connected:
+            return False
+        self.calls.append((service, path, interface, method, signature, list(args), timeout_s, owner))
+        return True
+
+
+class FakeStates:
+    """The states of the config, with the values a test gives them."""
+
+    def __init__(self, **values: str) -> None:
+        self.values: dict[str, str] = dict(values)
+        self.error: Exception | None = None
+
+    def value(self, name: str) -> str | None:
+        if self.error is not None:
+            raise self.error
+        return self.values.get(name)

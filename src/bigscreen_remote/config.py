@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import keycodes
+from . import busnames, keycodes
 from .actions import ActionError, parse_action
 from .cec.frames import UserControl
 
@@ -89,15 +89,43 @@ class Binding:
 
 
 @dataclass(frozen=True)
+class StateConfig:
+    """A D-Bus property on the session bus whose value a button's `when` list can test."""
+
+    service: str
+    path: str
+    interface: str
+    property: str
+
+
+@dataclass(frozen=True)
+class Condition:
+    """Applies `binding` while the state called `state` has one of `values`."""
+
+    state: str
+    values: tuple[str, ...]
+    binding: Binding
+
+
+def _unknown(name: str) -> str | None:
+    return None
+
+
+@dataclass(frozen=True)
 class Button:
     name: str
     key: int
     global_: Binding | None = None
     apps: Mapping[str, Binding] = field(default_factory=dict)
     default: Binding | None = None
+    when: tuple[Condition, ...] = ()
 
-    def binding_for(self, app: str | None) -> Binding | None:
-        """The binding that applies while `app` has the focus."""
+    def binding_for(self, app: str | None, state: Callable[[str], str | None] = _unknown) -> Binding | None:
+        """The binding that applies while `app` has the focus. `state` gives the value of a
+        named state, or None while it is not known; the first `when` entry that holds wins."""
+        for condition in self.when:
+            if state(condition.state) in condition.values:
+                return condition.binding
         if self.global_ is not None:
             return self.global_
         if app is not None and app in self.apps:
@@ -114,9 +142,10 @@ class Config:
     wake: WakeConfig = field(default_factory=WakeConfig)
     sleep: SleepConfig = field(default_factory=SleepConfig)
     buttons: Mapping[int, Button] = field(default_factory=dict)
+    states: Mapping[str, StateConfig] = field(default_factory=dict)
 
 
-class _Invalid(Exception):
+class _Invalid(ValueError):
     """A value failed its check; the message says what it must be."""
 
 
@@ -222,7 +251,7 @@ class _Section:
             return default
         try:
             return check(self.table[key])
-        except _Invalid as error:
+        except ValueError as error:  # _Invalid, or what a check in busnames raises
             self.errors.append(f"{self.path}.{key}: {error}")
             return default
 
@@ -243,7 +272,7 @@ def _actions(value: Any, path: str, errors: list[str]) -> tuple[Any, ...]:
         try:
             specs.append(parse_action(item, f"{path}[{index}]" if isinstance(value, list) else path))
         except ActionError as error:
-            errors.append(str(error))
+            errors.extend(str(error).splitlines())
     return tuple(specs)
 
 
@@ -264,7 +293,75 @@ def _binding(table: Any, path: str, errors: list[str]) -> Binding | None:
     return Binding(tap, hold, repeat)
 
 
-def _button(name: str, table: Any, errors: list[str]) -> Button | None:
+_CONDITION_KEYS = ("state", "equals", "in")
+
+
+def _condition(table: Any, path: str, states: Mapping[str, Any], errors: list[str]) -> Condition | None:
+    if not isinstance(table, Mapping):
+        errors.append(f'{path}: must be a table such as {{ state = "NAME", equals = "value", tap = ACTION }}')
+        return None
+    before = len(errors)
+    name = table.get("state")
+    if not isinstance(name, str):
+        errors.append(f"{path}.state: is required, the name of a [state.NAME] table")
+    elif name not in states:
+        errors.append(f"{path}.state: there is no [state.{name}] table")
+    values: tuple[str, ...] = ()
+    if ("equals" in table) == ("in" in table):
+        errors.append(f'{path}: needs either equals = "value" or in = ["value", ...]')
+    elif "equals" in table:
+        if isinstance(table["equals"], str):
+            values = (table["equals"],)
+        else:
+            errors.append(f"{path}.equals: must be text")
+    else:
+        listed = table["in"]
+        if isinstance(listed, list) and listed and all(isinstance(value, str) for value in listed):
+            values = tuple(listed)
+        else:
+            errors.append(f"{path}.in: must be a list of at least one text value")
+    binding = _binding(
+        {key: value for key, value in table.items() if key not in _CONDITION_KEYS}, path, errors
+    )
+    if len(errors) > before:
+        return None
+    return Condition(name, values, binding)
+
+
+def _conditions(value: Any, path: str, states: Mapping[str, Any], errors: list[str]) -> tuple[Condition, ...]:
+    if not isinstance(value, list) or not value:
+        errors.append(f"{path}: must be a list of at least one table")
+        return ()
+    found = (_condition(table, f"{path}[{index}]", states, errors) for index, table in enumerate(value))
+    return tuple(condition for condition in found if condition is not None)
+
+
+_STATE_SETTINGS = {
+    "service": busnames.bus_name,
+    "path": busnames.object_path,
+    "interface": busnames.interface_name,
+    "property": busnames.member_name,
+}
+
+
+def _state(name: str, table: Any, errors: list[str]) -> StateConfig | None:
+    path = f"state.{name}"
+    before = len(errors)
+    if not name.strip():
+        errors.append("state: the name of a state must not be empty")
+    section = _Section(table, path, errors)
+    if section.seen is None:
+        return None
+    values = {}
+    for key, check in _STATE_SETTINGS.items():
+        if key not in section.table:
+            errors.append(f"{path}.{key}: is required")
+        values[key] = section.get(key, check, None)
+    section.finish()
+    return StateConfig(**values) if len(errors) == before else None
+
+
+def _button(name: str, table: Any, states: Mapping[str, Any], errors: list[str]) -> Button | None:
     path = f"buttons.{name}"
     section = _Section(table, path, errors)
     if section.seen is None:
@@ -291,17 +388,19 @@ def _button(name: str, table: Any, errors: list[str]) -> Button | None:
                 binding = _binding(binding_table, f'{path}.apps."{app}"', errors)
                 if binding is not None:
                     apps[app] = binding
+    has_when = "when" in section.table
+    when = _conditions(section.raw("when"), f"{path}.when", states, errors) if has_when else ()
     section.finish()
     if has_global and has_local:
         errors.append(
             f"{path}: has a global binding, so it cannot also have per-app bindings "
             '(remove "global" or remove "apps"/"default")'
         )
-    elif not has_global and not has_local:
+    elif not has_global and not has_local and not has_when:
         errors.append(f"{path}: needs a global binding or per-app bindings")
     if key is None:
         return None
-    return Button(name, key, global_, apps, default)
+    return Button(name, key, global_, apps, default, when)
 
 
 def _navigation(table: Any, errors: list[str]) -> tuple[bool, dict[int, int]]:
@@ -333,7 +432,7 @@ def parse(text: str) -> Config:
     except tomllib.TOMLDecodeError as error:
         raise ConfigError([f"config: invalid TOML: {error}"]) from None
     errors: list[str] = []
-    sections = ("device", "timing", "cec", "volume", "wake", "sleep", "buttons")
+    sections = ("device", "timing", "cec", "volume", "wake", "sleep", "buttons", "state")
     for name in data:
         if name not in sections:
             errors.append(f"{name}: unknown section")
@@ -396,13 +495,25 @@ def parse(text: str) -> Config:
     )
     s.finish()
 
+    states: dict[str, StateConfig] = {}
+    states_table = data.get("state", {})
+    if not isinstance(states_table, Mapping):
+        errors.append("state: must be a table")
+        states_table = {}
+    for name, table in states_table.items():
+        state = _state(name, table, errors)
+        if state is not None:
+            states[name] = state
+
     buttons: dict[int, Button] = {}
     buttons_table = data.get("buttons", {})
     if not isinstance(buttons_table, Mapping):
         errors.append("buttons: must be a table")
         buttons_table = {}
     for name, table in buttons_table.items():
-        button = _button(name, table, errors)
+        # A reference is checked against every name that was written, also one with a mistake
+        # in its table, so that mistake is not reported a second time as a missing state.
+        button = _button(name, table, states_table, errors)
         if button is None:
             continue
         if button.key in buttons:
@@ -415,7 +526,7 @@ def parse(text: str) -> Config:
 
     if errors:
         raise ConfigError(errors)
-    return Config(device, timing, cec, volume, wake, sleep, buttons)
+    return Config(device, timing, cec, volume, wake, sleep, buttons, states)
 
 
 def load(path: Path) -> Config:

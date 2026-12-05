@@ -190,6 +190,7 @@ def test_install_turns_on_the_nightly_update(home):
     for name in ("bigscreen-remote-update.service", "bigscreen-remote-update.timer"):
         assert (home.unit.parent / name).read_text() == (ROOT / "systemd" / name).read_text()
     assert (home.data / "get.sh").read_text() == (ROOT / "get.sh").read_text()
+    assert not (home.data / "get.sh.new").exists()
     calls = home.calls()
     assert "systemctl --user enable --now bigscreen-remote-update.timer" in calls
     assert calls.index("systemctl --user daemon-reload") < calls.index(
@@ -343,9 +344,9 @@ def test_get_installs_the_latest_release(home, tmp_path):
     assert installed.startswith("install.sh --package ") and installed.endswith(release.wheel)
     urls = [call.split()[-1] for call in home.calls() if call.startswith("curl")]
     assert urls == [
-        "https://github.com/shreyasajj/bigscreen-remote/releases/latest",
-        "https://github.com/shreyasajj/bigscreen-remote/archive/refs/tags/v9.9.9.tar.gz",
-        f"https://github.com/shreyasajj/bigscreen-remote/releases/download/v9.9.9/{release.wheel}",
+        "https://github.com/Plasma-Bigscreen-Suite/bigscreen-remote/releases/latest",
+        "https://github.com/Plasma-Bigscreen-Suite/bigscreen-remote/archive/refs/tags/v9.9.9.tar.gz",
+        f"https://github.com/Plasma-Bigscreen-Suite/bigscreen-remote/releases/download/v9.9.9/{release.wheel}",
     ]
     assert not list(tmp_path.glob("bigscreen-remote.*")), "the download folder is removed"
 
@@ -371,6 +372,68 @@ def test_get_stops_when_there_is_no_release_or_a_download_fails(home, tmp_path):
 def test_get_reports_a_failed_install(home, tmp_path):
     release = Release(home, tmp_path)
     assert release.run(STUB_INSTALL_EXIT="3").returncode == 3
+
+
+RELEASE_FILES = ("install.sh", "get.sh", "config", "contrib", "systemd", "ui", "udev")
+NEW = "https://github.com/Plasma-Bigscreen-Suite/bigscreen-remote"
+OLD = "https://github.com/shreyasajj/bigscreen-remote"
+
+
+def test_an_install_of_0_4_1_updates_to_this_release_and_keeps_updating(home, tmp_path):
+    """The nightly update runs the installed get.sh with the new tag. An install of 0.4.1 has the
+    get.sh of 0.4.1, which still names the repository's old address; GitHub redirects that. The
+    release it installs brings its own get.sh, so the next update asks the new address. The old
+    get.sh is still being read by its shell when the install replaces it, so the install must not
+    write into that file."""
+    release = Release(home, tmp_path)
+    source = tmp_path / "source" / "bigscreen-remote-9.9.9"
+    source.mkdir(parents=True)
+    for name in RELEASE_FILES:
+        copy = shutil.copytree if (ROOT / name).is_dir() else shutil.copyfile
+        copy(ROOT / name, source / name)
+    import tarfile
+
+    with tarfile.open(release.served / "v9.9.9.tar.gz", "w:gz") as archive:
+        archive.add(source, arcname=source.name)
+    home.data.mkdir(parents=True)
+    installed = home.data / "get.sh"
+    shutil.copyfile(FIXTURES / "get-v0.4.1.sh", installed)
+
+    def update():
+        home.log.unlink(missing_ok=True)
+        result = subprocess.run(
+            # The TV's sh is dash, which reads a script a block at a time as it goes.
+            [shutil.which("dash") or "sh", str(installed)],
+            env={**home.env, **release.env, "BIGSCREEN_REMOTE_VERSION": "v9.9.9"},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, result.stderr
+        return [call.split()[-1] for call in home.calls() if call.startswith("curl")]
+
+    assert update() == [
+        f"{OLD}/archive/refs/tags/v9.9.9.tar.gz",
+        f"{OLD}/releases/download/v9.9.9/{release.wheel}",
+    ]
+    assert f"pip install --quiet --upgrade {tmp_path}" in "\n".join(home.calls())
+    assert installed.read_text() == (ROOT / "get.sh").read_text()
+    assert update() == [
+        f"{NEW}/archive/refs/tags/v9.9.9.tar.gz",
+        f"{NEW}/releases/download/v9.9.9/{release.wheel}",
+    ]
+
+
+def test_get_refuses_an_address_that_is_not_the_repository(home, tmp_path):
+    """The stand-in for GitHub answers only for the repository, so the tests above prove which
+    address get.sh asks."""
+    release = Release(home, tmp_path)
+    stray = tmp_path / "stray.sh"
+    stray.write_text((ROOT / "get.sh").read_text().replace("Plasma-Bigscreen-Suite/", "someone-else/"))
+    result = subprocess.run(
+        ["sh", str(stray)], env={**home.env, **release.env}, capture_output=True, text=True, check=False
+    )
+    assert result.returncode == 1 and "latest release" in result.stderr
 
 
 def test_get_needs_curl_and_tar(home, tmp_path):

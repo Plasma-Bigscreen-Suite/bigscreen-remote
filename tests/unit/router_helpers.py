@@ -19,14 +19,20 @@ def syn(device: str = "kbd") -> InputEvent:
 
 
 class Rig:
-    def __init__(self, text: str = "") -> None:
+    def __init__(self, text: str = "", states=None) -> None:
         self.sink = FakeSink()
         self.tv = FakeTv()
         self.apps = FakeApps()
         self.actions = FakeActions()
         self.clock = FakeClock()
         self.router = Router(
-            parse(text), sink=self.sink, tv=self.tv, apps=self.apps, actions=self.actions, clock=self.clock
+            parse(text),
+            sink=self.sink,
+            tv=self.tv,
+            apps=self.apps,
+            actions=self.actions,
+            clock=self.clock,
+            states=states,
         )
 
     def send(self, *events: InputEvent) -> None:

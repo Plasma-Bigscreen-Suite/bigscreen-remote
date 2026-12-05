@@ -1,0 +1,3600 @@
+{
+ "config.example.toml": [
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_ENTER",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=28, value=1)",
+    "InputEvent(device='kbd', type=1, code=28, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_ENTER",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=28, value=1)",
+    "InputEvent(device='kbd', type=1, code=28, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_ENTER",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=28, value=1)",
+    "InputEvent(device='kbd', type=1, code=28, value=2)",
+    "InputEvent(device='kbd', type=1, code=28, value=2)",
+    "InputEvent(device='kbd', type=1, code=28, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_ENTER",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=28, value=1)",
+    "InputEvent(device='kbd', type=1, code=28, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_ENTER",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=28, value=1)",
+    "InputEvent(device='kbd', type=1, code=28, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_ENTER",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=28, value=1)",
+    "InputEvent(device='kbd', type=1, code=28, value=2)",
+    "InputEvent(device='kbd', type=1, code=28, value=2)",
+    "InputEvent(device='kbd', type=1, code=28, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_ENTER",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=28, value=1)",
+    "InputEvent(device='kbd', type=1, code=28, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_ENTER",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=28, value=1)",
+    "InputEvent(device='kbd', type=1, code=28, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_ENTER",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=28, value=1)",
+    "InputEvent(device='kbd', type=1, code=28, value=2)",
+    "InputEvent(device='kbd', type=1, code=28, value=2)",
+    "InputEvent(device='kbd', type=1, code=28, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_A",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=30, value=1)",
+    "InputEvent(device='kbd', type=1, code=30, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_A",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=30, value=1)",
+    "InputEvent(device='kbd', type=1, code=30, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_A",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=30, value=1)",
+    "InputEvent(device='kbd', type=1, code=30, value=2)",
+    "InputEvent(device='kbd', type=1, code=30, value=2)",
+    "InputEvent(device='kbd', type=1, code=30, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_A",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=30, value=1)",
+    "InputEvent(device='kbd', type=1, code=30, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_A",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=30, value=1)",
+    "InputEvent(device='kbd', type=1, code=30, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_A",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=30, value=1)",
+    "InputEvent(device='kbd', type=1, code=30, value=2)",
+    "InputEvent(device='kbd', type=1, code=30, value=2)",
+    "InputEvent(device='kbd', type=1, code=30, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_A",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=30, value=1)",
+    "InputEvent(device='kbd', type=1, code=30, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_A",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=30, value=1)",
+    "InputEvent(device='kbd', type=1, code=30, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_A",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=30, value=1)",
+    "InputEvent(device='kbd', type=1, code=30, value=2)",
+    "InputEvent(device='kbd', type=1, code=30, value=2)",
+    "InputEvent(device='kbd', type=1, code=30, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_F5",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=63, value=1)",
+    "InputEvent(device='kbd', type=1, code=63, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_F5",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=63, value=1)",
+    "InputEvent(device='kbd', type=1, code=63, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_F5",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=63, value=1)",
+    "InputEvent(device='kbd', type=1, code=63, value=2)",
+    "InputEvent(device='kbd', type=1, code=63, value=2)",
+    "InputEvent(device='kbd', type=1, code=63, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_F5",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=63, value=1)",
+    "InputEvent(device='kbd', type=1, code=63, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_F5",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=63, value=1)",
+    "InputEvent(device='kbd', type=1, code=63, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_F5",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=63, value=1)",
+    "InputEvent(device='kbd', type=1, code=63, value=2)",
+    "InputEvent(device='kbd', type=1, code=63, value=2)",
+    "InputEvent(device='kbd', type=1, code=63, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_F5",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=63, value=1)",
+    "InputEvent(device='kbd', type=1, code=63, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_F5",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=63, value=1)",
+    "InputEvent(device='kbd', type=1, code=63, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_F5",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=63, value=1)",
+    "InputEvent(device='kbd', type=1, code=63, value=2)",
+    "InputEvent(device='kbd', type=1, code=63, value=2)",
+    "InputEvent(device='kbd', type=1, code=63, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_UP",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=103, value=1)",
+    "InputEvent(device='kbd', type=1, code=103, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_UP",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=103, value=1)",
+    "InputEvent(device='kbd', type=1, code=103, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_UP",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=103, value=1)",
+    "InputEvent(device='kbd', type=1, code=103, value=2)",
+    "InputEvent(device='kbd', type=1, code=103, value=2)",
+    "InputEvent(device='kbd', type=1, code=103, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_UP",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=103, value=1)",
+    "InputEvent(device='kbd', type=1, code=103, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_UP",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=103, value=1)",
+    "InputEvent(device='kbd', type=1, code=103, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_UP",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=103, value=1)",
+    "InputEvent(device='kbd', type=1, code=103, value=2)",
+    "InputEvent(device='kbd', type=1, code=103, value=2)",
+    "InputEvent(device='kbd', type=1, code=103, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_UP",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=103, value=1)",
+    "InputEvent(device='kbd', type=1, code=103, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_UP",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=103, value=1)",
+    "InputEvent(device='kbd', type=1, code=103, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_UP",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=103, value=1)",
+    "InputEvent(device='kbd', type=1, code=103, value=2)",
+    "InputEvent(device='kbd', type=1, code=103, value=2)",
+    "InputEvent(device='kbd', type=1, code=103, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_MUTE",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.MUTE: 'mute'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_MUTE",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.MUTE: 'mute'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_MUTE",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.MUTE: 'mute'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_MUTE",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.MUTE: 'mute'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_MUTE",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.MUTE: 'mute'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_MUTE",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.MUTE: 'mute'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_MUTE",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.MUTE: 'mute'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_MUTE",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.MUTE: 'mute'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_MUTE",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.MUTE: 'mute'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_VOLUMEDOWN",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.DOWN: 'down'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_VOLUMEDOWN",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_VOLUMEDOWN",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_VOLUMEDOWN",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.DOWN: 'down'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_VOLUMEDOWN",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_VOLUMEDOWN",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_VOLUMEDOWN",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.DOWN: 'down'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_VOLUMEDOWN",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_VOLUMEDOWN",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_VOLUMEUP",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.UP: 'up'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_VOLUMEUP",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_VOLUMEUP",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_VOLUMEUP",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.UP: 'up'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_VOLUMEUP",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_VOLUMEUP",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_VOLUMEUP",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.UP: 'up'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_VOLUMEUP",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_VOLUMEUP",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>"
+   ]
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('systemctl', 'suspend'), timeout_s=10.0)",
+     "power"
+    ]
+   ],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_POWER",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('qdbus6', 'org.kde.LogoutPrompt', '/LogoutPrompt', 'promptAll'), timeout_s=10.0)",
+     "power"
+    ]
+   ],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_POWER",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('systemctl', 'suspend'), timeout_s=10.0)",
+     "power"
+    ]
+   ],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_POWER",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('systemctl', 'suspend'), timeout_s=10.0)",
+     "power"
+    ]
+   ],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_POWER",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('qdbus6', 'org.kde.LogoutPrompt', '/LogoutPrompt', 'promptAll'), timeout_s=10.0)",
+     "power"
+    ]
+   ],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_POWER",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('systemctl', 'suspend'), timeout_s=10.0)",
+     "power"
+    ]
+   ],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_POWER",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('systemctl', 'suspend'), timeout_s=10.0)",
+     "power"
+    ]
+   ],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_POWER",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('qdbus6', 'org.kde.LogoutPrompt', '/LogoutPrompt', 'promptAll'), timeout_s=10.0)",
+     "power"
+    ]
+   ],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_POWER",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('systemctl', 'suspend'), timeout_s=10.0)",
+     "power"
+    ]
+   ],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_POWER",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('lights', 'cycle'), timeout_s=10.0)",
+     "lights"
+    ]
+   ],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_COMPOSE",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('lights', 'off'), timeout_s=10.0)",
+     "lights"
+    ]
+   ],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_COMPOSE",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('lights', 'cycle'), timeout_s=10.0)",
+     "lights"
+    ]
+   ],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_COMPOSE",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('lights', 'cycle'), timeout_s=10.0)",
+     "lights"
+    ]
+   ],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_COMPOSE",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('lights', 'off'), timeout_s=10.0)",
+     "lights"
+    ]
+   ],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_COMPOSE",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('lights', 'cycle'), timeout_s=10.0)",
+     "lights"
+    ]
+   ],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_COMPOSE",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('lights', 'cycle'), timeout_s=10.0)",
+     "lights"
+    ]
+   ],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_COMPOSE",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('lights', 'off'), timeout_s=10.0)",
+     "lights"
+    ]
+   ],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_COMPOSE",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('lights', 'cycle'), timeout_s=10.0)",
+     "lights"
+    ]
+   ],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_COMPOSE",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_BACK",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=158, value=1)",
+    "InputEvent(device='kbd', type=1, code=158, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_BACK",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=158, value=1)",
+    "InputEvent(device='kbd', type=1, code=158, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_BACK",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=158, value=1)",
+    "InputEvent(device='kbd', type=1, code=158, value=2)",
+    "InputEvent(device='kbd', type=1, code=158, value=2)",
+    "InputEvent(device='kbd', type=1, code=158, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_BACK",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=158, value=1)",
+    "InputEvent(device='kbd', type=1, code=158, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_BACK",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=158, value=1)",
+    "InputEvent(device='kbd', type=1, code=158, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_BACK",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=158, value=1)",
+    "InputEvent(device='kbd', type=1, code=158, value=2)",
+    "InputEvent(device='kbd', type=1, code=158, value=2)",
+    "InputEvent(device='kbd', type=1, code=158, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_BACK",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=158, value=1)",
+    "InputEvent(device='kbd', type=1, code=158, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_BACK",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=158, value=1)",
+    "InputEvent(device='kbd', type=1, code=158, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_BACK",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=158, value=1)",
+    "InputEvent(device='kbd', type=1, code=158, value=2)",
+    "InputEvent(device='kbd', type=1, code=158, value=2)",
+    "InputEvent(device='kbd', type=1, code=158, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_HOMEPAGE",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=172, value=1)",
+    "InputEvent(device='kbd', type=1, code=172, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_HOMEPAGE",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=172, value=1)",
+    "InputEvent(device='kbd', type=1, code=172, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_HOMEPAGE",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=172, value=1)",
+    "InputEvent(device='kbd', type=1, code=172, value=2)",
+    "InputEvent(device='kbd', type=1, code=172, value=2)",
+    "InputEvent(device='kbd', type=1, code=172, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_HOMEPAGE",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=172, value=1)",
+    "InputEvent(device='kbd', type=1, code=172, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_HOMEPAGE",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=172, value=1)",
+    "InputEvent(device='kbd', type=1, code=172, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_HOMEPAGE",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=172, value=1)",
+    "InputEvent(device='kbd', type=1, code=172, value=2)",
+    "InputEvent(device='kbd', type=1, code=172, value=2)",
+    "InputEvent(device='kbd', type=1, code=172, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_HOMEPAGE",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=172, value=1)",
+    "InputEvent(device='kbd', type=1, code=172, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_HOMEPAGE",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=172, value=1)",
+    "InputEvent(device='kbd', type=1, code=172, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_HOMEPAGE",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=172, value=1)",
+    "InputEvent(device='kbd', type=1, code=172, value=2)",
+    "InputEvent(device='kbd', type=1, code=172, value=2)",
+    "InputEvent(device='kbd', type=1, code=172, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_INFO",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=358, value=1)",
+    "InputEvent(device='kbd', type=1, code=358, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_INFO",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=358, value=1)",
+    "InputEvent(device='kbd', type=1, code=358, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_INFO",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=358, value=1)",
+    "InputEvent(device='kbd', type=1, code=358, value=2)",
+    "InputEvent(device='kbd', type=1, code=358, value=2)",
+    "InputEvent(device='kbd', type=1, code=358, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_INFO",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=358, value=1)",
+    "InputEvent(device='kbd', type=1, code=358, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_INFO",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=358, value=1)",
+    "InputEvent(device='kbd', type=1, code=358, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_INFO",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=358, value=1)",
+    "InputEvent(device='kbd', type=1, code=358, value=2)",
+    "InputEvent(device='kbd', type=1, code=358, value=2)",
+    "InputEvent(device='kbd', type=1, code=358, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_INFO",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=358, value=1)",
+    "InputEvent(device='kbd', type=1, code=358, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_INFO",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=358, value=1)",
+    "InputEvent(device='kbd', type=1, code=358, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_INFO",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=358, value=1)",
+    "InputEvent(device='kbd', type=1, code=358, value=2)",
+    "InputEvent(device='kbd', type=1, code=358, value=2)",
+    "InputEvent(device='kbd', type=1, code=358, value=0)"
+   ],
+   "volume": []
+  }
+ ],
+ "defaults.toml": [
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_ENTER",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=28, value=1)",
+    "InputEvent(device='kbd', type=1, code=28, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_ENTER",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=28, value=1)",
+    "InputEvent(device='kbd', type=1, code=28, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_ENTER",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=28, value=1)",
+    "InputEvent(device='kbd', type=1, code=28, value=2)",
+    "InputEvent(device='kbd', type=1, code=28, value=2)",
+    "InputEvent(device='kbd', type=1, code=28, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_ENTER",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=28, value=1)",
+    "InputEvent(device='kbd', type=1, code=28, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_ENTER",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=28, value=1)",
+    "InputEvent(device='kbd', type=1, code=28, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_ENTER",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=28, value=1)",
+    "InputEvent(device='kbd', type=1, code=28, value=2)",
+    "InputEvent(device='kbd', type=1, code=28, value=2)",
+    "InputEvent(device='kbd', type=1, code=28, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_ENTER",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=28, value=1)",
+    "InputEvent(device='kbd', type=1, code=28, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_ENTER",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=28, value=1)",
+    "InputEvent(device='kbd', type=1, code=28, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_ENTER",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=28, value=1)",
+    "InputEvent(device='kbd', type=1, code=28, value=2)",
+    "InputEvent(device='kbd', type=1, code=28, value=2)",
+    "InputEvent(device='kbd', type=1, code=28, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_A",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=30, value=1)",
+    "InputEvent(device='kbd', type=1, code=30, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_A",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=30, value=1)",
+    "InputEvent(device='kbd', type=1, code=30, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_A",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=30, value=1)",
+    "InputEvent(device='kbd', type=1, code=30, value=2)",
+    "InputEvent(device='kbd', type=1, code=30, value=2)",
+    "InputEvent(device='kbd', type=1, code=30, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_A",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=30, value=1)",
+    "InputEvent(device='kbd', type=1, code=30, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_A",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=30, value=1)",
+    "InputEvent(device='kbd', type=1, code=30, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_A",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=30, value=1)",
+    "InputEvent(device='kbd', type=1, code=30, value=2)",
+    "InputEvent(device='kbd', type=1, code=30, value=2)",
+    "InputEvent(device='kbd', type=1, code=30, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_A",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=30, value=1)",
+    "InputEvent(device='kbd', type=1, code=30, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_A",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=30, value=1)",
+    "InputEvent(device='kbd', type=1, code=30, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_A",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=30, value=1)",
+    "InputEvent(device='kbd', type=1, code=30, value=2)",
+    "InputEvent(device='kbd', type=1, code=30, value=2)",
+    "InputEvent(device='kbd', type=1, code=30, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_F5",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=63, value=1)",
+    "InputEvent(device='kbd', type=1, code=63, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_F5",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=63, value=1)",
+    "InputEvent(device='kbd', type=1, code=63, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_F5",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=63, value=1)",
+    "InputEvent(device='kbd', type=1, code=63, value=2)",
+    "InputEvent(device='kbd', type=1, code=63, value=2)",
+    "InputEvent(device='kbd', type=1, code=63, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_F5",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=63, value=1)",
+    "InputEvent(device='kbd', type=1, code=63, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_F5",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=63, value=1)",
+    "InputEvent(device='kbd', type=1, code=63, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_F5",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=63, value=1)",
+    "InputEvent(device='kbd', type=1, code=63, value=2)",
+    "InputEvent(device='kbd', type=1, code=63, value=2)",
+    "InputEvent(device='kbd', type=1, code=63, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_F5",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=63, value=1)",
+    "InputEvent(device='kbd', type=1, code=63, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_F5",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=63, value=1)",
+    "InputEvent(device='kbd', type=1, code=63, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_F5",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=63, value=1)",
+    "InputEvent(device='kbd', type=1, code=63, value=2)",
+    "InputEvent(device='kbd', type=1, code=63, value=2)",
+    "InputEvent(device='kbd', type=1, code=63, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_UP",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=103, value=1)",
+    "InputEvent(device='kbd', type=1, code=103, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_UP",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=103, value=1)",
+    "InputEvent(device='kbd', type=1, code=103, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_UP",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=103, value=1)",
+    "InputEvent(device='kbd', type=1, code=103, value=2)",
+    "InputEvent(device='kbd', type=1, code=103, value=2)",
+    "InputEvent(device='kbd', type=1, code=103, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_UP",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=103, value=1)",
+    "InputEvent(device='kbd', type=1, code=103, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_UP",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=103, value=1)",
+    "InputEvent(device='kbd', type=1, code=103, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_UP",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=103, value=1)",
+    "InputEvent(device='kbd', type=1, code=103, value=2)",
+    "InputEvent(device='kbd', type=1, code=103, value=2)",
+    "InputEvent(device='kbd', type=1, code=103, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_UP",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=103, value=1)",
+    "InputEvent(device='kbd', type=1, code=103, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_UP",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=103, value=1)",
+    "InputEvent(device='kbd', type=1, code=103, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_UP",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=103, value=1)",
+    "InputEvent(device='kbd', type=1, code=103, value=2)",
+    "InputEvent(device='kbd', type=1, code=103, value=2)",
+    "InputEvent(device='kbd', type=1, code=103, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_MUTE",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.MUTE: 'mute'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_MUTE",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.MUTE: 'mute'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_MUTE",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.MUTE: 'mute'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_MUTE",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.MUTE: 'mute'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_MUTE",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.MUTE: 'mute'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_MUTE",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.MUTE: 'mute'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_MUTE",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.MUTE: 'mute'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_MUTE",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.MUTE: 'mute'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_MUTE",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.MUTE: 'mute'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_VOLUMEDOWN",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.DOWN: 'down'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_VOLUMEDOWN",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_VOLUMEDOWN",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_VOLUMEDOWN",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.DOWN: 'down'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_VOLUMEDOWN",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_VOLUMEDOWN",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_VOLUMEDOWN",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.DOWN: 'down'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_VOLUMEDOWN",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_VOLUMEDOWN",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_VOLUMEUP",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.UP: 'up'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_VOLUMEUP",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_VOLUMEUP",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_VOLUMEUP",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.UP: 'up'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_VOLUMEUP",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_VOLUMEUP",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_VOLUMEUP",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.UP: 'up'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_VOLUMEUP",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_VOLUMEUP",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>"
+   ]
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('systemctl', 'suspend'), timeout_s=10.0)",
+     "power"
+    ]
+   ],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_POWER",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('qdbus6', 'org.kde.LogoutPrompt', '/LogoutPrompt', 'promptAll'), timeout_s=10.0)",
+     "power"
+    ]
+   ],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_POWER",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('systemctl', 'suspend'), timeout_s=10.0)",
+     "power"
+    ]
+   ],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_POWER",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('systemctl', 'suspend'), timeout_s=10.0)",
+     "power"
+    ]
+   ],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_POWER",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('qdbus6', 'org.kde.LogoutPrompt', '/LogoutPrompt', 'promptAll'), timeout_s=10.0)",
+     "power"
+    ]
+   ],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_POWER",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('systemctl', 'suspend'), timeout_s=10.0)",
+     "power"
+    ]
+   ],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_POWER",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('systemctl', 'suspend'), timeout_s=10.0)",
+     "power"
+    ]
+   ],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_POWER",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('qdbus6', 'org.kde.LogoutPrompt', '/LogoutPrompt', 'promptAll'), timeout_s=10.0)",
+     "power"
+    ]
+   ],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_POWER",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('systemctl', 'suspend'), timeout_s=10.0)",
+     "power"
+    ]
+   ],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_POWER",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('lights', 'cycle'), timeout_s=10.0)",
+     "lights"
+    ]
+   ],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_COMPOSE",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('lights', 'off'), timeout_s=10.0)",
+     "lights"
+    ]
+   ],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_COMPOSE",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('lights', 'cycle'), timeout_s=10.0)",
+     "lights"
+    ]
+   ],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_COMPOSE",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('lights', 'cycle'), timeout_s=10.0)",
+     "lights"
+    ]
+   ],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_COMPOSE",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('lights', 'off'), timeout_s=10.0)",
+     "lights"
+    ]
+   ],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_COMPOSE",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('lights', 'cycle'), timeout_s=10.0)",
+     "lights"
+    ]
+   ],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_COMPOSE",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('lights', 'cycle'), timeout_s=10.0)",
+     "lights"
+    ]
+   ],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_COMPOSE",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('lights', 'off'), timeout_s=10.0)",
+     "lights"
+    ]
+   ],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_COMPOSE",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('lights', 'cycle'), timeout_s=10.0)",
+     "lights"
+    ]
+   ],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_COMPOSE",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_BACK",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=158, value=1)",
+    "InputEvent(device='kbd', type=1, code=158, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_BACK",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=158, value=1)",
+    "InputEvent(device='kbd', type=1, code=158, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_BACK",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=158, value=1)",
+    "InputEvent(device='kbd', type=1, code=158, value=2)",
+    "InputEvent(device='kbd', type=1, code=158, value=2)",
+    "InputEvent(device='kbd', type=1, code=158, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_BACK",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=158, value=1)",
+    "InputEvent(device='kbd', type=1, code=158, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_BACK",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=158, value=1)",
+    "InputEvent(device='kbd', type=1, code=158, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_BACK",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=158, value=1)",
+    "InputEvent(device='kbd', type=1, code=158, value=2)",
+    "InputEvent(device='kbd', type=1, code=158, value=2)",
+    "InputEvent(device='kbd', type=1, code=158, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_BACK",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=158, value=1)",
+    "InputEvent(device='kbd', type=1, code=158, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_BACK",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=158, value=1)",
+    "InputEvent(device='kbd', type=1, code=158, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_BACK",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=158, value=1)",
+    "InputEvent(device='kbd', type=1, code=158, value=2)",
+    "InputEvent(device='kbd', type=1, code=158, value=2)",
+    "InputEvent(device='kbd', type=1, code=158, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_HOMEPAGE",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=172, value=1)",
+    "InputEvent(device='kbd', type=1, code=172, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_HOMEPAGE",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=172, value=1)",
+    "InputEvent(device='kbd', type=1, code=172, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_HOMEPAGE",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=172, value=1)",
+    "InputEvent(device='kbd', type=1, code=172, value=2)",
+    "InputEvent(device='kbd', type=1, code=172, value=2)",
+    "InputEvent(device='kbd', type=1, code=172, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_HOMEPAGE",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=172, value=1)",
+    "InputEvent(device='kbd', type=1, code=172, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_HOMEPAGE",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=172, value=1)",
+    "InputEvent(device='kbd', type=1, code=172, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_HOMEPAGE",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=172, value=1)",
+    "InputEvent(device='kbd', type=1, code=172, value=2)",
+    "InputEvent(device='kbd', type=1, code=172, value=2)",
+    "InputEvent(device='kbd', type=1, code=172, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_HOMEPAGE",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=172, value=1)",
+    "InputEvent(device='kbd', type=1, code=172, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_HOMEPAGE",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=172, value=1)",
+    "InputEvent(device='kbd', type=1, code=172, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_HOMEPAGE",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=172, value=1)",
+    "InputEvent(device='kbd', type=1, code=172, value=2)",
+    "InputEvent(device='kbd', type=1, code=172, value=2)",
+    "InputEvent(device='kbd', type=1, code=172, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_INFO",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=358, value=1)",
+    "InputEvent(device='kbd', type=1, code=358, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_INFO",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=358, value=1)",
+    "InputEvent(device='kbd', type=1, code=358, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_INFO",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=358, value=1)",
+    "InputEvent(device='kbd', type=1, code=358, value=2)",
+    "InputEvent(device='kbd', type=1, code=358, value=2)",
+    "InputEvent(device='kbd', type=1, code=358, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_INFO",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=358, value=1)",
+    "InputEvent(device='kbd', type=1, code=358, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_INFO",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=358, value=1)",
+    "InputEvent(device='kbd', type=1, code=358, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_INFO",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=358, value=1)",
+    "InputEvent(device='kbd', type=1, code=358, value=2)",
+    "InputEvent(device='kbd', type=1, code=358, value=2)",
+    "InputEvent(device='kbd', type=1, code=358, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_INFO",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=358, value=1)",
+    "InputEvent(device='kbd', type=1, code=358, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_INFO",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=358, value=1)",
+    "InputEvent(device='kbd', type=1, code=358, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_INFO",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=358, value=1)",
+    "InputEvent(device='kbd', type=1, code=358, value=2)",
+    "InputEvent(device='kbd', type=1, code=358, value=2)",
+    "InputEvent(device='kbd', type=1, code=358, value=0)"
+   ],
+   "volume": []
+  }
+ ],
+ "per-app": [
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_ENTER",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=28, value=1)",
+    "InputEvent(device='kbd', type=1, code=28, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_ENTER",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=28, value=1)",
+    "InputEvent(device='kbd', type=1, code=28, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_ENTER",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=28, value=1)",
+    "InputEvent(device='kbd', type=1, code=28, value=2)",
+    "InputEvent(device='kbd', type=1, code=28, value=2)",
+    "InputEvent(device='kbd', type=1, code=28, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_ENTER",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=28, value=1)",
+    "InputEvent(device='kbd', type=1, code=28, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_ENTER",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=28, value=1)",
+    "InputEvent(device='kbd', type=1, code=28, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_ENTER",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=28, value=1)",
+    "InputEvent(device='kbd', type=1, code=28, value=2)",
+    "InputEvent(device='kbd', type=1, code=28, value=2)",
+    "InputEvent(device='kbd', type=1, code=28, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_ENTER",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=28, value=1)",
+    "InputEvent(device='kbd', type=1, code=28, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_ENTER",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=28, value=1)",
+    "InputEvent(device='kbd', type=1, code=28, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_ENTER",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=28, value=1)",
+    "InputEvent(device='kbd', type=1, code=28, value=2)",
+    "InputEvent(device='kbd', type=1, code=28, value=2)",
+    "InputEvent(device='kbd', type=1, code=28, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_A",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=30, value=1)",
+    "InputEvent(device='kbd', type=1, code=30, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_A",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=30, value=1)",
+    "InputEvent(device='kbd', type=1, code=30, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_A",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=30, value=1)",
+    "InputEvent(device='kbd', type=1, code=30, value=2)",
+    "InputEvent(device='kbd', type=1, code=30, value=2)",
+    "InputEvent(device='kbd', type=1, code=30, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_A",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=30, value=1)",
+    "InputEvent(device='kbd', type=1, code=30, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_A",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=30, value=1)",
+    "InputEvent(device='kbd', type=1, code=30, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_A",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=30, value=1)",
+    "InputEvent(device='kbd', type=1, code=30, value=2)",
+    "InputEvent(device='kbd', type=1, code=30, value=2)",
+    "InputEvent(device='kbd', type=1, code=30, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_A",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=30, value=1)",
+    "InputEvent(device='kbd', type=1, code=30, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_A",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=30, value=1)",
+    "InputEvent(device='kbd', type=1, code=30, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_A",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=30, value=1)",
+    "InputEvent(device='kbd', type=1, code=30, value=2)",
+    "InputEvent(device='kbd', type=1, code=30, value=2)",
+    "InputEvent(device='kbd', type=1, code=30, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CecSpec(command='as')",
+     "star"
+    ]
+   ],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_F5",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CecSpec(command='as')",
+     "star"
+    ]
+   ],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_F5",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CecSpec(command='as')",
+     "star"
+    ],
+    [
+     "CecSpec(command='as')",
+     "star"
+    ],
+    [
+     "CecSpec(command='as')",
+     "star"
+    ]
+   ],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_F5",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "KeysSpec(codes=(29, 33))",
+     "star"
+    ],
+    [
+     "CecSpec(command='mute')",
+     "star"
+    ]
+   ],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_F5",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "NothingSpec()",
+     "star"
+    ]
+   ],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_F5",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "KeysSpec(codes=(29, 33))",
+     "star"
+    ],
+    [
+     "CecSpec(command='mute')",
+     "star"
+    ]
+   ],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_F5",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_F5",
+   "sink": [
+    "('press', 63)",
+    "('release', 63)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "CommandSpec(argv=('kodi-send', '--action=Info'), timeout_s=10.0)",
+     "star"
+    ]
+   ],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_F5",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_F5",
+   "sink": [
+    "('press', 63)",
+    "('release', 63)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_UP",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=103, value=1)",
+    "InputEvent(device='kbd', type=1, code=103, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_UP",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=103, value=1)",
+    "InputEvent(device='kbd', type=1, code=103, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_UP",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=103, value=1)",
+    "InputEvent(device='kbd', type=1, code=103, value=2)",
+    "InputEvent(device='kbd', type=1, code=103, value=2)",
+    "InputEvent(device='kbd', type=1, code=103, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_UP",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=103, value=1)",
+    "InputEvent(device='kbd', type=1, code=103, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_UP",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=103, value=1)",
+    "InputEvent(device='kbd', type=1, code=103, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_UP",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=103, value=1)",
+    "InputEvent(device='kbd', type=1, code=103, value=2)",
+    "InputEvent(device='kbd', type=1, code=103, value=2)",
+    "InputEvent(device='kbd', type=1, code=103, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_UP",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=103, value=1)",
+    "InputEvent(device='kbd', type=1, code=103, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_UP",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=103, value=1)",
+    "InputEvent(device='kbd', type=1, code=103, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_UP",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=103, value=1)",
+    "InputEvent(device='kbd', type=1, code=103, value=2)",
+    "InputEvent(device='kbd', type=1, code=103, value=2)",
+    "InputEvent(device='kbd', type=1, code=103, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_MUTE",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.MUTE: 'mute'>"
+   ]
+  },
+  {
+   "actions": [
+    [
+     "CecSpec(command='standby')",
+     "mute"
+    ]
+   ],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_MUTE",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_MUTE",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.MUTE: 'mute'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_MUTE",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.MUTE: 'mute'>"
+   ]
+  },
+  {
+   "actions": [
+    [
+     "CecSpec(command='standby')",
+     "mute"
+    ]
+   ],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_MUTE",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_MUTE",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.MUTE: 'mute'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_MUTE",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.MUTE: 'mute'>"
+   ]
+  },
+  {
+   "actions": [
+    [
+     "CecSpec(command='standby')",
+     "mute"
+    ]
+   ],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_MUTE",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_MUTE",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.MUTE: 'mute'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_VOLUMEDOWN",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.DOWN: 'down'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_VOLUMEDOWN",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_VOLUMEDOWN",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_VOLUMEDOWN",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.DOWN: 'down'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_VOLUMEDOWN",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_VOLUMEDOWN",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_VOLUMEDOWN",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.DOWN: 'down'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_VOLUMEDOWN",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_VOLUMEDOWN",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.DOWN: 'down'>",
+    "<VolumeStep.DOWN: 'down'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_VOLUMEUP",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.UP: 'up'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_VOLUMEUP",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_VOLUMEUP",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_VOLUMEUP",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.UP: 'up'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_VOLUMEUP",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_VOLUMEUP",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_VOLUMEUP",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.UP: 'up'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_VOLUMEUP",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_VOLUMEUP",
+   "sink": [],
+   "volume": [
+    "<VolumeStep.UP: 'up'>",
+    "<VolumeStep.UP: 'up'>"
+   ]
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_BACK",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=158, value=1)",
+    "InputEvent(device='kbd', type=1, code=158, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_BACK",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=158, value=1)",
+    "InputEvent(device='kbd', type=1, code=158, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_BACK",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=158, value=1)",
+    "InputEvent(device='kbd', type=1, code=158, value=2)",
+    "InputEvent(device='kbd', type=1, code=158, value=2)",
+    "InputEvent(device='kbd', type=1, code=158, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_BACK",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=158, value=1)",
+    "InputEvent(device='kbd', type=1, code=158, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_BACK",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=158, value=1)",
+    "InputEvent(device='kbd', type=1, code=158, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_BACK",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=158, value=1)",
+    "InputEvent(device='kbd', type=1, code=158, value=2)",
+    "InputEvent(device='kbd', type=1, code=158, value=2)",
+    "InputEvent(device='kbd', type=1, code=158, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "KeysSpec(codes=(158,))",
+     "back"
+    ]
+   ],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_BACK",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "KeysSpec(codes=(1,))",
+     "back"
+    ]
+   ],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_BACK",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [
+    [
+     "KeysSpec(codes=(158,))",
+     "back"
+    ]
+   ],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_BACK",
+   "sink": [],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_HOMEPAGE",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=172, value=1)",
+    "InputEvent(device='kbd', type=1, code=172, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_HOMEPAGE",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=172, value=1)",
+    "InputEvent(device='kbd', type=1, code=172, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_HOMEPAGE",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=172, value=1)",
+    "InputEvent(device='kbd', type=1, code=172, value=2)",
+    "InputEvent(device='kbd', type=1, code=172, value=2)",
+    "InputEvent(device='kbd', type=1, code=172, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_HOMEPAGE",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=172, value=1)",
+    "InputEvent(device='kbd', type=1, code=172, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_HOMEPAGE",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=172, value=1)",
+    "InputEvent(device='kbd', type=1, code=172, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_HOMEPAGE",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=172, value=1)",
+    "InputEvent(device='kbd', type=1, code=172, value=2)",
+    "InputEvent(device='kbd', type=1, code=172, value=2)",
+    "InputEvent(device='kbd', type=1, code=172, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_HOMEPAGE",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=172, value=1)",
+    "InputEvent(device='kbd', type=1, code=172, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_HOMEPAGE",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=172, value=1)",
+    "InputEvent(device='kbd', type=1, code=172, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_HOMEPAGE",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=172, value=1)",
+    "InputEvent(device='kbd', type=1, code=172, value=2)",
+    "InputEvent(device='kbd', type=1, code=172, value=2)",
+    "InputEvent(device='kbd', type=1, code=172, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "tap",
+   "key": "KEY_INFO",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=358, value=1)",
+    "InputEvent(device='kbd', type=1, code=358, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "hold",
+   "key": "KEY_INFO",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=358, value=1)",
+    "InputEvent(device='kbd', type=1, code=358, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": null,
+   "gesture": "repeat",
+   "key": "KEY_INFO",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=358, value=1)",
+    "InputEvent(device='kbd', type=1, code=358, value=2)",
+    "InputEvent(device='kbd', type=1, code=358, value=2)",
+    "InputEvent(device='kbd', type=1, code=358, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "tap",
+   "key": "KEY_INFO",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=358, value=1)",
+    "InputEvent(device='kbd', type=1, code=358, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "hold",
+   "key": "KEY_INFO",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=358, value=1)",
+    "InputEvent(device='kbd', type=1, code=358, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "org.kde.dolphin",
+   "gesture": "repeat",
+   "key": "KEY_INFO",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=358, value=1)",
+    "InputEvent(device='kbd', type=1, code=358, value=2)",
+    "InputEvent(device='kbd', type=1, code=358, value=2)",
+    "InputEvent(device='kbd', type=1, code=358, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "tap",
+   "key": "KEY_INFO",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=358, value=1)",
+    "InputEvent(device='kbd', type=1, code=358, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "hold",
+   "key": "KEY_INFO",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=358, value=1)",
+    "InputEvent(device='kbd', type=1, code=358, value=0)"
+   ],
+   "volume": []
+  },
+  {
+   "actions": [],
+   "app": "kodi",
+   "gesture": "repeat",
+   "key": "KEY_INFO",
+   "sink": [
+    "InputEvent(device='kbd', type=1, code=358, value=1)",
+    "InputEvent(device='kbd', type=1, code=358, value=2)",
+    "InputEvent(device='kbd', type=1, code=358, value=2)",
+    "InputEvent(device='kbd', type=1, code=358, value=0)"
+   ],
+   "volume": []
+  }
+ ]
+}

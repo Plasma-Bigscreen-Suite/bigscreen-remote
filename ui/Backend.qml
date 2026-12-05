@@ -35,7 +35,7 @@ QtObject {
                 backend.latest = "";
             }
         };
-        request.open("GET", "https://api.github.com/repos/shreyasajj/bigscreen-remote/releases/latest");
+        request.open("GET", "https://api.github.com/repos/Plasma-Bigscreen-Suite/bigscreen-remote/releases/latest");
         request.send();
     }
 

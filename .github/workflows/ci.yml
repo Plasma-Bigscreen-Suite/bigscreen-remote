@@ -25,6 +25,8 @@ jobs:
       # The TV runs Python 3.12.
       python-version: "3.12"
       install: pip install -e ".[test]"
+      # tests/component/test_real_bus.py starts a private bus daemon.
+      apt-packages: dbus-daemon
       source: src/bigscreen_remote
       unit: tests/unit
       component: tests/component
