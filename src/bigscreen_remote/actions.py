@@ -1,21 +1,35 @@
-"""What a button can do: send keys, run a command, send a CEC command.
+"""What a button can do: send keys, run a command, send a CEC command, call a D-Bus method.
 
 A new kind of action is one spec class and one `register` call."""
 
 import logging
+import math
+import uuid
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from . import keycodes
+from . import busnames, keycodes
 from .cec.frames import Frame, FrameError
-from .ports import CommandRunner, KeySink, TvPort
+from .ports import BusCaller, CommandRunner, KeySink, TvPort
 
 log = logging.getLogger(__name__)
 
 CEC_NAMED = frozenset({"on", "standby", "as", "volup", "voldown", "mute"})
 _CEC_COMMANDS = {"on": "on 0", "standby": "standby 0"}
 DEFAULT_COMMAND_TIMEOUT_S = 10.0
+DBUS_TIMEOUT_S = 5.0
+DBUS_ARGS_MAX = 255  # the longest D-Bus signature
+# In the text arguments of a dbus action, this becomes an identifier made up for that press.
+ID_PLACEHOLDER = "{id}"
+_INT32 = range(-(2**31), 2**31)
+_INT64 = range(-(2**63), 2**63)
+_DBUS_SETTINGS = {
+    "service": busnames.bus_name,
+    "path": busnames.object_path,
+    "interface": busnames.interface_name,
+    "method": busnames.member_name,
+}
 
 
 class ActionError(ValueError):
@@ -39,11 +53,23 @@ class CecSpec:
 
 
 @dataclass(frozen=True)
+class DbusSpec:
+    """One method call on the session bus. `signature` has one D-Bus type per argument."""
+
+    service: str
+    path: str
+    interface: str
+    method: str
+    signature: str = ""
+    args: tuple[str | int | float | bool, ...] = ()
+
+
+@dataclass(frozen=True)
 class NothingSpec:
     """The button is taken and does nothing."""
 
 
-ActionSpec = KeysSpec | CommandSpec | CecSpec | NothingSpec
+ActionSpec = KeysSpec | CommandSpec | CecSpec | DbusSpec | NothingSpec
 
 Parser = Callable[[Mapping[str, Any], str], Any]
 Runner = Callable[["ActionRunner", Any, str], None]
@@ -123,6 +149,54 @@ def _parse_cec(table: Mapping[str, Any], path: str) -> CecSpec:
     return CecSpec(command.strip())
 
 
+def _dbus_type(value: Any) -> str:
+    """The D-Bus type an argument is sent as; "" if it cannot be sent."""
+    if isinstance(value, bool):
+        return "b"
+    if isinstance(value, str):
+        return "" if "\0" in value else "s"
+    if isinstance(value, int):
+        return "i" if value in _INT32 else "x" if value in _INT64 else ""
+    if isinstance(value, float):
+        return "d" if math.isfinite(value) else ""
+    return ""
+
+
+def _parse_dbus(table: Mapping[str, Any], path: str) -> DbusSpec:
+    call = table["dbus"]
+    path = f"{path}.dbus"
+    if not isinstance(call, Mapping):
+        raise ActionError(f"{path}: must be a table with service, path, interface and method")
+    problems = [
+        f"{path}.{key}: unknown setting" for key in call if key not in _DBUS_SETTINGS and key != "args"
+    ]
+    names = {}
+    for key, check in _DBUS_SETTINGS.items():
+        if key not in call:
+            problems.append(f"{path}.{key}: is required")
+            continue
+        try:
+            names[key] = check(call[key])
+        except ValueError as error:
+            problems.append(f"{path}.{key}: {error}")
+    args = call.get("args", [])
+    types = []
+    if not isinstance(args, list):
+        problems.append(f"{path}.args: must be a list")
+    elif len(args) > DBUS_ARGS_MAX:
+        problems.append(f"{path}.args: must have at most {DBUS_ARGS_MAX} arguments")
+    else:
+        types = [_dbus_type(arg) for arg in args]
+        problems += [
+            f"{path}.args[{index}]: must be text, a whole number that fits in 64 bits, a number or true/false"
+            for index, kind in enumerate(types)
+            if not kind
+        ]
+    if problems:
+        raise ActionError("\n".join(problems))
+    return DbusSpec(**names, signature="".join(types), args=tuple(args))
+
+
 def _parse_nothing(table: Mapping[str, Any], path: str) -> NothingSpec:
     if table["nothing"] is not True:
         raise ActionError(f"{path}: nothing must be true")
@@ -132,10 +206,20 @@ def _parse_nothing(table: Mapping[str, Any], path: str) -> NothingSpec:
 class ActionRunner:
     """Carries out actions. A failing action is logged and never raises."""
 
-    def __init__(self, *, sink: KeySink, tv: TvPort, commands: CommandRunner) -> None:
+    def __init__(
+        self,
+        *,
+        sink: KeySink,
+        tv: TvPort,
+        commands: CommandRunner,
+        bus: BusCaller | None = None,
+        new_id: Callable[[], str] = lambda: str(uuid.uuid4()),
+    ) -> None:
         self.sink = sink
         self.tv = tv
         self.commands = commands
+        self.bus = bus
+        self.new_id = new_id
 
     def run(self, spec: Any, *, owner: str) -> None:
         try:
@@ -160,7 +244,31 @@ def _run_cec(runner: ActionRunner, spec: CecSpec, owner: str) -> None:
     runner.tv.send(_CEC_COMMANDS.get(spec.command, spec.command))
 
 
+def _run_dbus(runner: ActionRunner, spec: DbusSpec, owner: str) -> None:
+    # One identifier per press, the same in every argument. Nothing else is ever filled in.
+    fresh = runner.new_id()
+    args = [arg.replace(ID_PLACEHOLDER, fresh) if isinstance(arg, str) else arg for arg in spec.args]
+    started = runner.bus is not None and runner.bus.call(
+        spec.service,
+        spec.path,
+        spec.interface,
+        spec.method,
+        spec.signature,
+        args,
+        timeout_s=DBUS_TIMEOUT_S,
+        owner=owner,
+    )
+    if not started:
+        log.warning(
+            "D-Bus call of button %s not made, there is no session bus: %s.%s",
+            owner,
+            spec.interface,
+            spec.method,
+        )
+
+
 register("keys", KeysSpec, parse=_parse_keys, run=_run_keys)
 register("command", CommandSpec, parse=_parse_command, run=_run_command, options=frozenset({"timeout_s"}))
 register("cec", CecSpec, parse=_parse_cec, run=_run_cec)
+register("dbus", DbusSpec, parse=_parse_dbus, run=_run_dbus)
 register("nothing", NothingSpec, parse=_parse_nothing, run=lambda runner, spec, owner: None)

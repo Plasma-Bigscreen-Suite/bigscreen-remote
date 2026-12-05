@@ -60,6 +60,28 @@ class CommandRunner(Protocol):
         """Start a command without waiting for it. False if it was not started."""
 
 
+class BusCaller(Protocol):
+    def call(
+        self,
+        service: str,
+        path: str,
+        interface: str,
+        method: str,
+        signature: str,
+        args: Sequence[object],
+        *,
+        timeout_s: float,
+        owner: str,
+    ) -> bool:
+        """Start a method call on the session bus without waiting for its answer. False if it
+        was not started, because there is no session bus."""
+
+
+class StateSource(Protocol):
+    def value(self, name: str) -> str | None:
+        """What the state called `name` in the config is now; None while it is not known."""
+
+
 class TvPort(Protocol):
     def gate(self) -> bool:
         """Called for every key press. True if the press must be swallowed, because it wakes the

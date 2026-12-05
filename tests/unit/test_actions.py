@@ -9,10 +9,11 @@ from bigscreen_remote.actions import (
     ActionRunner,
     CecSpec,
     CommandSpec,
+    DbusSpec,
     KeysSpec,
     parse_action,
 )
-from tests.fakes import FakeRunner, FakeSink, FakeTv
+from tests.fakes import FakeBusCaller, FakeRunner, FakeSink, FakeTv
 
 
 def make():
@@ -142,3 +143,173 @@ def test_run_nothing_does_nothing():
     runner, sink, tv, commands = make()
     runner.run(actions.NothingSpec(), owner="b")
     assert (sink.events, tv.sent, commands.started) == ([], [], [])
+
+
+# dbus
+
+GLANCE = {
+    "service": "org.bigscreen.Glance",
+    "path": "/org/bigscreen/Glance",
+    "interface": "org.bigscreen.Glance",
+    "method": "Execute",
+}
+
+
+def make_dbus(connected=True, ids=("id-1", "id-2")):
+    bus = FakeBusCaller(connected)
+    fresh = iter(ids)
+    runner = ActionRunner(
+        sink=FakeSink(), tv=FakeTv(), commands=FakeRunner(), bus=bus, new_id=lambda: next(fresh)
+    )
+    return runner, bus
+
+
+def test_parse_dbus():
+    spec = parse_action({"dbus": {**GLANCE, "args": ['{"command": "expand"}']}}, "p")
+    assert spec == DbusSpec(
+        "org.bigscreen.Glance",
+        "/org/bigscreen/Glance",
+        "org.bigscreen.Glance",
+        "Execute",
+        "s",
+        ('{"command": "expand"}',),
+    )
+
+
+def test_parse_dbus_without_args_sends_none():
+    spec = parse_action({"dbus": GLANCE}, "p")
+    assert (spec.signature, spec.args) == ("", ())
+
+
+@pytest.mark.parametrize(
+    "value,kind",
+    [
+        ("text", "s"),
+        ("", "s"),
+        (0, "i"),
+        (-(2**31), "i"),
+        (2**31 - 1, "i"),
+        (2**31, "x"),
+        (-(2**31) - 1, "x"),
+        (2**63 - 1, "x"),
+        (-(2**63), "x"),
+        (0.5, "d"),
+        (-1e300, "d"),
+        (True, "b"),
+        (False, "b"),
+    ],
+)
+def test_each_kind_of_argument_has_its_dbus_type(value, kind):
+    spec = parse_action({"dbus": {**GLANCE, "args": [value]}}, "p")
+    assert spec.signature == kind
+    assert spec.args == (value,)
+    assert type(spec.args[0]) is type(value)
+
+
+def test_the_signature_follows_the_order_of_the_arguments():
+    spec = parse_action({"dbus": {**GLANCE, "args": ["a", 1, 2.5, True, 2**40]}}, "p")
+    assert spec.signature == "sidbx"
+
+
+@pytest.mark.parametrize(
+    "call,needles",
+    [
+        ("org.bigscreen.Glance", ["p.dbus: must be a table with service, path, interface and method"]),
+        ({}, [f"p.dbus.{key}: is required" for key in ("service", "path", "interface", "method")]),
+        ({**GLANCE, "service": ":1.42"}, ["p.dbus.service: must be a D-Bus service name"]),
+        ({**GLANCE, "path": "org/bigscreen"}, ["p.dbus.path: must be a D-Bus object path"]),
+        ({**GLANCE, "interface": "Glance"}, ["p.dbus.interface: must be a D-Bus interface name"]),
+        ({**GLANCE, "method": "Exe.cute"}, ["p.dbus.method: must be a D-Bus member name"]),
+        ({**GLANCE, "signature": "s"}, ["p.dbus.signature: unknown setting"]),
+        ({**GLANCE, "args": "expand"}, ["p.dbus.args: must be a list"]),
+        ({**GLANCE, "args": ["a"] * 256}, ["p.dbus.args: must have at most 255 arguments"]),
+        ({**GLANCE, "args": [2**63]}, ["p.dbus.args[0]: must be text, a whole number that fits in 64 bits"]),
+        ({**GLANCE, "args": [-(2**63) - 1]}, ["p.dbus.args[0]"]),
+        ({**GLANCE, "args": ["a", float("nan")]}, ["p.dbus.args[1]"]),
+        ({**GLANCE, "args": [float("inf")]}, ["p.dbus.args[0]"]),
+        ({**GLANCE, "args": ["nul\0"]}, ["p.dbus.args[0]"]),
+        ({**GLANCE, "args": [["a"], {"b": 1}]}, ["p.dbus.args[0]", "p.dbus.args[1]"]),
+        (
+            {"service": "x", "path": "y", "args": [None]},
+            [
+                "p.dbus.service: must be",
+                "p.dbus.path: must be",
+                "p.dbus.interface: is required",
+                "p.dbus.method: is required",
+                "p.dbus.args[0]: must be",
+            ],
+        ),
+    ],
+)
+def test_parse_dbus_reports_every_problem(call, needles):
+    with pytest.raises(ActionError) as error:
+        parse_action({"dbus": call}, "p")
+    lines = str(error.value).splitlines()
+    assert len(lines) == len(needles)
+    for line, needle in zip(lines, needles, strict=True):
+        assert line.startswith(needle)
+
+
+def test_parse_dbus_takes_no_other_setting_beside_it():
+    with pytest.raises(ActionError, match="unknown setting 'timeout_s' for a dbus action"):
+        parse_action({"dbus": GLANCE, "timeout_s": 3}, "p")
+
+
+def test_run_dbus_calls_the_method_and_does_not_wait():
+    runner, bus = make_dbus()
+    runner.run(DbusSpec(**GLANCE, signature="sib", args=("a", 1, True)), owner="info")
+    assert bus.calls == [
+        (
+            "org.bigscreen.Glance",
+            "/org/bigscreen/Glance",
+            "org.bigscreen.Glance",
+            "Execute",
+            "sib",
+            ["a", 1, True],
+            actions.DBUS_TIMEOUT_S,
+            "info",
+        )
+    ]
+
+
+def test_run_dbus_puts_a_new_id_in_place_of_the_placeholder_at_each_press():
+    runner, bus = make_dbus()
+    spec = DbusSpec(**GLANCE, signature="ssi", args=('{"id": "{id}", "command": "expand"}', "{id}/{id}", 7))
+    runner.run(spec, owner="info")
+    runner.run(spec, owner="info")
+    assert [call[5] for call in bus.calls] == [
+        ['{"id": "id-1", "command": "expand"}', "id-1/id-1", 7],
+        ['{"id": "id-2", "command": "expand"}', "id-2/id-2", 7],
+    ]
+    assert spec.args[1] == "{id}/{id}", "the config itself is not changed"
+
+
+def test_only_the_id_placeholder_is_filled_in():
+    runner, bus = make_dbus()
+    runner.run(DbusSpec(**GLANCE, signature="s", args=("{app} {key} {text} $HOME {ID}",)), owner="a")
+    assert bus.calls[0][5] == ["{app} {key} {text} $HOME {ID}"]
+
+
+def test_the_default_id_is_a_new_uuid_every_time():
+    import uuid
+
+    bus = FakeBusCaller()
+    runner = ActionRunner(sink=FakeSink(), tv=FakeTv(), commands=FakeRunner(), bus=bus)
+    spec = DbusSpec(**GLANCE, signature="s", args=("{id}",))
+    runner.run(spec, owner="a")
+    runner.run(spec, owner="a")
+    first, second = (uuid.UUID(call[5][0]) for call in bus.calls)
+    assert first.version == 4 and first != second
+    assert 1 <= len(str(first)) <= 128
+
+
+@pytest.mark.parametrize("connected", [False, None])
+def test_run_dbus_without_a_session_bus_is_logged_not_raised(caplog, connected):
+    if connected is None:
+        runner = make()[0]  # no bus given at all
+    else:
+        runner, _ = make_dbus(connected=False)
+    with caplog.at_level(logging.WARNING):
+        runner.run(DbusSpec(**GLANCE), owner="info")
+    assert "D-Bus call of button info not made, there is no session bus" in caplog.text
+    assert "org.bigscreen.Glance.Execute" in caplog.text
