@@ -20,7 +20,7 @@ from bigscreen_remote.cec.tv import Power
 from bigscreen_remote.config import ConfigError
 from bigscreen_remote.daemon import AsyncioClock, Daemon, SubprocessRunner
 from tests.component.test_dbus_api import call
-from tests.fake_dbus import FakeMessageBus, reply
+from tests.fake_dbus import FakeMessageBus, FakePeer, reply
 from tests.fake_dbus import signal as dbus_signal
 from tests.fake_evdev import EV_KEY, EV_SYN, FakeEvdev
 
@@ -522,3 +522,94 @@ async def test_capture_key_takes_the_next_press_from_the_remote(tmp_path):
         h.kbd.feed(EV_KEY, F5, 0)
         assert await task == "KEY_F5"
         assert h.clone.written == []
+
+
+# dbus actions and state conditions, with a stand-in Glance on the session bus
+
+GLANCE_STATE = """
+[state.glance]
+service = "org.bigscreen.Glance"
+path = "/org/bigscreen/Glance"
+interface = "org.bigscreen.Glance"
+property = "State"
+"""
+EXPAND = (
+    "{ dbus = { service = 'org.bigscreen.Glance', path = '/org/bigscreen/Glance', "
+    "interface = 'org.bigscreen.Glance', method = 'Execute', "
+    'args = [\'{"id": "{id}", "command": "COMMAND"}\'] } }'
+)
+CONTEXT = (
+    GLANCE_STATE
+    + "[buttons.info]\nkey = 'KEY_F5'\nwhen = [\n"
+    + f"  {{ state = 'glance', equals = 'passive', tap = {EXPAND.replace('COMMAND', 'expand')} }},\n"
+    + f"  {{ state = 'glance', equals = 'fullscreen', tap = {EXPAND.replace('COMMAND', 'minimize')} }},\n"
+    + "]\n"
+)
+
+
+def glance(h, state):
+    peer = FakePeer(h.session, "org.bigscreen.Glance", "/org/bigscreen/Glance", State=state)
+    peer.method("Execute")
+    return peer
+
+
+def commands(peer):
+    return [json.loads(body[0])["command"] for _, body in peer.executed]
+
+
+async def tap(h, code):
+    h.kbd.feed(EV_KEY, code, 1)
+    h.kbd.feed(EV_SYN, 0, 0)
+    h.kbd.feed(EV_KEY, code, 0)
+    h.kbd.feed(EV_SYN, 0, 0)
+
+
+async def test_one_button_expands_then_minimizes_glance_and_is_a_plain_key_otherwise(tmp_path):
+    harness = Harness(tmp_path, CONTEXT)
+    peer = glance(harness, "passive")
+    async with harness as h:
+        await h.until(lambda: h.daemon.states.value("glance") == "passive")
+        await tap(h, F5)
+        await h.until(lambda: len(peer.executed) == 1)
+        peer.set("State", "fullscreen")
+        await tap(h, F5)
+        await h.until(lambda: len(peer.executed) == 2)
+        assert commands(peer) == ["expand", "minimize"]
+        ids = {json.loads(body[0])["id"] for _, body in peer.executed}
+        assert len(ids) == 2 and all(1 <= len(one) <= 128 for one in ids)
+        assert h.keys() == [], "the app underneath gets nothing"
+
+        peer.set("State", "idle")
+        await tap(h, F5)
+        await h.until(lambda: h.keys() == [(F5, 1), (F5, 0)])
+        peer.stop()
+        await tap(h, F5)
+        await h.until(lambda: len(h.keys()) == 4)
+        assert len(peer.executed) == 2
+
+
+async def test_a_reload_follows_the_states_of_the_new_config(tmp_path):
+    harness = Harness(tmp_path, BUTTON)
+    glance(harness, "passive")
+    async with harness as h:
+        assert h.daemon.states.value("glance") is None
+        h.path.write_text(CONTEXT)
+        assert h.daemon.reload() == ""
+        await h.until(lambda: h.daemon.states.value("glance") == "passive")
+
+
+async def test_without_a_session_bus_the_button_is_a_plain_key(tmp_path, caplog):
+    with caplog.at_level(logging.WARNING):
+        async with Harness(tmp_path, CONTEXT, session="down") as h:
+            await tap(h, F5)
+            await h.until(lambda: h.keys() == [(F5, 1), (F5, 0)])
+    assert "no D-Bus actions and no state conditions" in caplog.text
+
+
+async def test_a_dbus_action_without_a_session_bus_is_logged(tmp_path, caplog):
+    text = f"[buttons.info]\nkey = 'KEY_F5'\nglobal = {{ tap = {EXPAND.replace('COMMAND', 'expand')} }}\n"
+    with caplog.at_level(logging.WARNING):
+        async with Harness(tmp_path, text, session="down") as h:
+            await tap(h, F5)
+            await h.until(lambda: "D-Bus call of button info not made" in caplog.text)
+            assert h.keys() == []

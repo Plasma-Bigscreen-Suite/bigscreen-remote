@@ -14,10 +14,12 @@ from dbus_next.constants import BusType
 
 from . import presets
 from .actions import ActionRunner
+from .adapters.bus_calls import SessionCalls
 from .adapters.dbus_api import RemoteInterface, SettingsInterface, serve
 from .adapters.evdev_io import EvdevIO
 from .adapters.kwin import KwinApps
 from .adapters.sleep import SleepWatcher
+from .adapters.states import BusStates
 from .apps import data_dirs
 from .cec.client import CecClient, client_argv
 from .cec.frames import Frame
@@ -147,14 +149,18 @@ class Daemon:
             on_change=self._on_tv_change,
         )
         self.apps = KwinApps()
+        # Both wait for the session bus, which is opened further down and may be missing.
+        self.calls = SessionCalls()
+        self.states = BusStates(config.states)
         self.io = self.io_factory(config.device, on_event=self._on_event, on_lost=self._on_lost)
         self.router = Router(
             config,
             sink=self.io,
             tv=self.tv,
             apps=self.apps,
-            actions=ActionRunner(sink=self.io, tv=self.tv, commands=self.commands),
+            actions=ActionRunner(sink=self.io, tv=self.tv, commands=self.commands, bus=self.calls),
             clock=AsyncioClock(),
+            states=self.states,
         )
         stop = asyncio.Event()
         tasks: list[asyncio.Task] = []
@@ -194,6 +200,7 @@ class Daemon:
             return str(error)
         old, self.config = self.config, new
         self.router.set_config(new)
+        self.states.set_states(new.states)
         self.tv.set_config(new.cec, new.wake)
         if new.device != old.device:
             self.io.set_device(new.device)
@@ -237,9 +244,14 @@ class Daemon:
         try:
             bus = await self.session_bus_factory()
         except Exception as error:
-            log.warning("No session bus (%s): no D-Bus service and no per-app bindings", error)
+            log.warning(
+                "No session bus (%s): no D-Bus service, no per-app bindings, no D-Bus actions "
+                "and no state conditions",
+                error,
+            )
             return
         self._buses.append(bus)
+        self.calls.attach(bus)
         interface = RemoteInterface(self.tv, self.apps, self.reload)
         folder = self.config_path.parent
         settings = Settings(
@@ -257,6 +269,7 @@ class Daemon:
             await self.apps.watch(bus)
         except Exception as error:
             log.warning("Cannot follow the focused app: %s", error)
+        self.states.watch(bus)
 
     async def _watch_sleep(self) -> None:
         try:
@@ -319,6 +332,8 @@ class Daemon:
             task.cancel()
         await asyncio.gather(*tasks, *self._background, return_exceptions=True)
         await self.commands.close()
+        await self.calls.close()
+        await self.states.close()
         for bus in self._buses:
             bus.disconnect()
         log.info("Stopped")
