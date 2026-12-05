@@ -1,3 +1,4 @@
+import json
 import logging
 import tomllib
 from pathlib import Path
@@ -24,7 +25,18 @@ def write(tmp_path, name, text):
 def test_shipped_presets_load_and_every_one_builds_a_valid_action():
     shipped = load([presets.shipped_path()])
     assert [p.id for p in shipped][:2] == ["open-app", "play-pause"]
-    assert {p.group for p in shipped} == {"Apps", "Media", "Navigation", "Lights", "TV", "PC", "Other"}
+    assert {p.group for p in shipped} == {
+        "Apps",
+        "Media",
+        "Navigation",
+        "Lights",
+        "TV",
+        "PC",
+        "Assistant",
+        "Overlays",
+        "Screensaver",
+        "Other",
+    }
     for preset in shipped:
         parse_action(build(preset, presets.SAMPLES[preset.ask]), preset.id)
 
@@ -198,3 +210,50 @@ def test_the_power_menu_is_a_shipped_preset_and_the_default_hold_of_power():
     menu = next(p for p in load([presets.shipped_path()]) if p.id == "power-menu")
     assert menu.action == {"command": ["qdbus6", "org.kde.LogoutPrompt", "/LogoutPrompt", "promptAll"]}
     assert presets.default_buttons()["power"]["global"]["hold"] == menu.action
+
+
+# The components of the Plasma Bigscreen Suite: Execute(s) on bus name = interface, with a
+# fixed JSON request (contracts.md, sections 1 to 4 and 8).
+COMPONENT_PRESETS = {
+    "assist-activate": ("Assist", {"command": "activate", "source": "remote"}),
+    "assist-cancel": ("Assist", {"command": "cancel"}),
+    "glance-expand": ("Glance", {"command": "expand"}),
+    "glance-minimize": ("Glance", {"command": "minimize"}),
+    "glance-dismiss": ("Glance", {"command": "dismiss"}),
+    "glance-toggle": ("Glance", {"command": "toggle"}),
+    "glance-tv-controls": ("Glance", {"command": "open", "experience": "tv-controls"}),
+    "ambient-start": ("Ambient", {"command": "start", "reason": "remote"}),
+    "ambient-stop": ("Ambient", {"command": "stop"}),
+}
+
+
+@pytest.mark.parametrize(("preset_id", "expected"), COMPONENT_PRESETS.items())
+def test_each_component_preset_calls_execute_with_a_fixed_request(preset_id, expected):
+    component, request = expected
+    (preset,) = [p for p in load([presets.shipped_path()]) if p.id == preset_id]
+    assert preset.ask == "", "nothing to choose: the request is fixed"
+    call = preset.action["dbus"]
+    name = f"org.bigscreen.{component}"
+    assert call["service"] == call["interface"] == name
+    assert call["path"] == f"/org/bigscreen/{component}"
+    assert call["method"] == "Execute"
+    (text,) = call["args"]
+    assert json.loads(text) == {"id": "{id}", **request}
+    spec = parse_action(build(preset, ""), preset_id)
+    assert spec.signature == "s"
+
+
+def test_the_component_presets_are_not_given_to_any_button_by_default():
+    example = tomllib.loads((ROOT / "config" / "config.example.toml").read_text())
+    for buttons in (presets.default_buttons(), example["buttons"]):
+        assert '"dbus":' not in json.dumps(buttons)
+    assert "state" not in example
+
+
+def test_a_dbus_action_is_described_by_its_preset_or_its_method():
+    preset = load([presets.shipped_path()])
+    (expand,) = [p for p in preset if p.id == "glance-expand"]
+    assert describe(dict(expand.action), preset, {})["preset"] == "glance-expand"
+    other = {"dbus": {**expand.action["dbus"], "method": "Other"}}
+    assert describe(other, preset, {})["label"] == "D-Bus: Other on org.bigscreen.Glance"
+    assert describe({"dbus": {"method": 3}}, preset, {})["label"] == "Set in the file"

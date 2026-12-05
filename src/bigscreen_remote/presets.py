@@ -183,6 +183,10 @@ def _raw(action: Any) -> tuple[str, str, str]:
             return "command", text, f"Run: {text}"
         if isinstance(cec, str):
             return "cec", cec, f"CEC: {cec}"
+        call = action.get("dbus")
+        if isinstance(call, Mapping) and isinstance(call.get("method"), str):
+            # Not something to type with a remote, so it has a label and no text to edit.
+            return "", "", f"D-Bus: {call['method']} on {call.get('service')}"
         if action.get("nothing") is True:
             return "", "", "Nothing"
     return "", "", "Set in the file"
