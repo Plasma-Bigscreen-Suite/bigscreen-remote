@@ -253,3 +253,17 @@ def test_a_button_with_only_when_has_no_binding_when_no_entry_holds():
     (star,) = config.buttons.values()
     assert star.binding_for("org.kde.dolphin", lambda name: "idle") is None
     assert star.binding_for("org.kde.dolphin", lambda name: "passive").tap == (CecSpec("as"),)
+
+
+def test_the_commented_example_in_the_example_config_works_once_uncommented():
+    from pathlib import Path
+
+    example = (Path(__file__).parents[2] / "config" / "config.example.toml").read_text()
+    lines = example[example.index("# [state.glance]") :].splitlines()
+    text = example + "\n" + "\n".join(line.removeprefix("# ").removeprefix("#") for line in lines)
+    config = parse(text)
+    (info,) = [button for button in config.buttons.values() if button.name == "info"]
+    assert [(c.state, c.values) for c in info.when] == [("glance", ("passive",)), ("glance", ("fullscreen",))]
+    commands = [c.binding.tap[0].args[0] for c in info.when]
+    assert commands == ['{"id": "{id}", "command": "expand"}', '{"id": "{id}", "command": "minimize"}']
+    assert info.binding_for(None, lambda name: "idle") is None
