@@ -64,6 +64,7 @@ Checked by the owner with the remote in hand, the service running, and the log f
 Added with the `dbus` action, `[state.NAME]` and `when`. The automated tests run the daemon
 against a stand-in session bus; none of the steps below has been run on a television, and none
 can be until Glance, Assist and Ambient are installed there.
+The adapters are also run against a real, private bus daemon by `tests/component/test_real_bus.py`.
 
 Before starting: Remote Settings, About, shows a version newer than 0.4.1, and
 `journalctl --user -u bigscreen-remote -f` is open over SSH.
@@ -88,11 +89,14 @@ Before starting: Remote Settings, About, shows a version newer than 0.4.1, and
 8. Hold the button down while a passive overlay disappears by itself, then let go: nothing is
    sent to the app underneath (the press was decided when the button went down).
 9. In Remote Settings, give a button "Assistant: listen", then "Open TV controls", "Screensaver:
-   start": each does it. With the component stopped, the press does nothing and the log has one
-   line, `... refused: org.freedesktop.DBus.Error.ServiceUnknown`.
+   start": each does it. With the component not installed, the press does nothing and the log
+   has one line, `... refused: org.freedesktop.DBus.Error.ServiceUnknown`. With it installed but
+   stopped, the press starts it (D-Bus activation); a `when` entry never does.
 10. In Remote Settings, open the button of step 2: the page says "2 actions set in the file".
     Change another button there, then look at `config.toml`: `[state.glance]` and the `when`
     list are still in it, and step 4 still works.
 11. An install of 0.4.1 made from the old address (`shreyasajj/bigscreen-remote`) updates to this
     release with `bigscreen-remote update`, and `bigscreen-remote update` after that says it is
     the latest version (it now asks the new address).
+12. Remote Settings shows the new groups Assistant, Overlays and Screensaver in the ready-made
+    list, and the button page of step 10 can be left with Back.

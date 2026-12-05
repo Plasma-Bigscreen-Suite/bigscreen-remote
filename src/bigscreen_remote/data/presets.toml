@@ -12,7 +12,8 @@
 #
 # The "dbus" actions below call Execute on a Plasma Bigscreen Suite component (Glance, Ambient,
 # Assist) with a fixed JSON request. {id} in a text argument becomes a new identifier at each
-# press, as those requests need one. A press does nothing while the component is not running.
+# press, as those requests need one. A press does nothing but write a log line while the
+# component is not installed; where D-Bus knows how to start it, the press starts it.
 
 [[preset]]
 id = "open-app"

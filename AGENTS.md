@@ -108,7 +108,7 @@ On the TV, as the desktop user:
 - [ ] `keyd` is installed but inactive, with a config for the same remote (`/etc/keyd/default.conf`).
       Leave it disabled or remove it.
 
-In `shreyasajj/bigscreen-bridge`:
+In `Plasma-Bigscreen-Suite/bigscreen-bridge`:
 
 - [ ] Add an optional adapter that forwards TV power, active source and volume to
       `org.bigscreen.Remote` on the session bus when that name is present. The bridge must keep
@@ -116,7 +116,7 @@ In `shreyasajj/bigscreen-bridge`:
 - [ ] Update `docs/phase-power-priority-plan.md`: it says Home Assistant owns CEC through its own
       integration. Home Assistant has no path to the bus; this daemon owns the adapter.
 
-In `shreyasajj/ha-bigscreen-bridge`:
+In `Plasma-Bigscreen-Suite/ha-bigscreen-bridge`:
 
 - [ ] Expose TV power, active source and volume from the bridge's new adapter.
 - [ ] Remove any reliance on a separate Home Assistant CEC integration for this TV.

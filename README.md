@@ -228,7 +228,9 @@ tap = { dbus = { service = "org.bigscreen.Glance", path = "/org/bigscreen/Glance
 ```
 
 They are offered in the Remote Settings app and do nothing until one is given to a button. With
-the component not installed or not running, the press only writes a line to the log.
+the component not installed, the press only writes a line to the log. A component that is
+installed but stopped is started by the press when it ships a D-Bus service file, as the suite's
+components do.
 
 ### A button that depends on what is on screen
 
