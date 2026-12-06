@@ -119,9 +119,12 @@ class FakeActions:
 
     def __init__(self) -> None:
         self.ran: list[tuple[object, str]] = []
+        self.quiet: list[object] = []  # the specs run quietly (a release)
 
-    def run(self, spec: object, *, owner: str) -> None:
+    def run(self, spec: object, *, owner: str, quiet: bool = False) -> None:
         self.ran.append((spec, owner))
+        if quiet:
+            self.quiet.append(spec)
 
 
 class FakeBusCaller:
@@ -130,11 +133,15 @@ class FakeBusCaller:
     def __init__(self, connected: bool = True) -> None:
         self.connected = connected
         self.calls: list[tuple] = []
+        self.quiet: list[bool] = []
 
-    def call(self, service, path, interface, method, signature, args, *, timeout_s, owner) -> bool:
+    def call(
+        self, service, path, interface, method, signature, args, *, timeout_s, owner, quiet=False
+    ) -> bool:
         if not self.connected:
             return False
         self.calls.append((service, path, interface, method, signature, list(args), timeout_s, owner))
+        self.quiet.append(quiet)
         return True
 
 

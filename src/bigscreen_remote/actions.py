@@ -220,12 +220,20 @@ class ActionRunner:
         self.commands = commands
         self.bus = bus
         self.new_id = new_id
+        # Set while a quiet action runs (see `run`).
+        self.quiet = False
 
-    def run(self, spec: Any, *, owner: str) -> None:
+    def run(self, spec: Any, *, owner: str, quiet: bool = False) -> None:
+        """Carry out `spec`. `quiet`: it only finishes what another action began (a button's
+        release after its hold), so a D-Bus call starts no service and its failure is only
+        logged at info level."""
+        self.quiet = quiet
         try:
             _RUNNERS[type(spec)](self, spec, owner)
         except Exception:
             log.exception("Action of button %s failed: %s", owner, spec)
+        finally:
+            self.quiet = False
 
 
 def _run_keys(runner: ActionRunner, spec: KeysSpec, owner: str) -> None:
@@ -257,6 +265,7 @@ def _run_dbus(runner: ActionRunner, spec: DbusSpec, owner: str) -> None:
         args,
         timeout_s=DBUS_TIMEOUT_S,
         owner=owner,
+        quiet=runner.quiet,
     )
     if not started:
         log.warning(

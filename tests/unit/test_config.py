@@ -218,6 +218,18 @@ def test_all_errors_are_reported_together():
             "buttons.a.global.tap[1]: unknown CEC command",
         ),
         ("[buttons.a]\nkey='KEY_F5'\napps=5", "buttons.a.apps: must be a table"),
+        (
+            "[buttons.a]\nkey='KEY_F5'\nglobal={tap={cec='as'},release={cec='mute'}}",
+            "buttons.a.global.release: only allowed with hold",
+        ),
+        (
+            "[buttons.a]\nkey='KEY_F5'\nglobal={tap={cec='as'},press={cec='mute'}}",
+            "buttons.a.global.press: only allowed with hold",
+        ),
+        (
+            "[buttons.a]\nkey='KEY_F5'\nglobal={hold={cec='as'},release={cec='x'}}",
+            "buttons.a.global.release: unknown CEC command",
+        ),
         ("[device]\nvendor = 70000", "device.vendor: must be between 0 and 65535"),
         ("[device]\nvendor = 'x'", "device.vendor: must be an integer"),
         ("[wake]\nreassert_s = [2, 'x']", "wake.reassert_s: must be a list of numbers greater than 0"),
@@ -306,3 +318,35 @@ def test_binding_for_local_without_default_is_none():
 def test_a_volume_key_can_be_a_button_too():
     parsed = parse("[buttons.a]\nkey='KEY_VOLUMEUP'\nglobal={hold={cec='as'}}")
     assert parsed.buttons[parsed.volume.up].name == "a"
+
+
+def test_press_and_release_go_with_a_hold():
+    config = parse(
+        "[buttons.a]\nkey='KEY_F5'\n"
+        "global={press={cec='on'},tap={cec='as'},hold={cec='mute'},release=[{cec='volup'},{cec='voldown'}]}"
+    )
+    binding = config.buttons[keycodes.code("KEY_F5")].global_
+    assert binding.press == (CecSpec("on"),)
+    assert binding.tap == (CecSpec("as"),)
+    assert binding.hold == (CecSpec("mute"),)
+    assert binding.release == (CecSpec("volup"), CecSpec("voldown"))
+    assert (
+        parse("[buttons.a]\nkey='KEY_F5'\nglobal={tap={cec='as'}}")
+        .buttons[keycodes.code("KEY_F5")]
+        .global_.release
+        == ()
+    )
+
+
+def test_press_and_release_in_a_when_entry():
+    config = parse(
+        "[state.s]\nservice='org.example.A'\npath='/a'\ninterface='org.example.A'\nproperty='State'\n"
+        "[buttons.a]\nkey='KEY_F5'\n"
+        "when=[{state='s', equals='idle', hold={cec='mute'}, release={cec='as'}}]"
+    )
+    (condition,) = config.buttons[keycodes.code("KEY_F5")].when
+    assert condition.binding.release == (CecSpec("as"),)
+    assert "buttons.a.when[0].release: only allowed with hold" in errors_of(
+        "[state.s]\nservice='org.example.A'\npath='/a'\ninterface='org.example.A'\nproperty='State'\n"
+        "[buttons.a]\nkey='KEY_F5'\nwhen=[{state='s', equals='idle', tap={cec='mute'}, release={cec='as'}}]"
+    )
