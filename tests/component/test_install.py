@@ -1,8 +1,10 @@
 """install.sh and uninstall.sh, run in a throwaway home with stand-ins for the system tools."""
 
+import hashlib
 import os
 import shutil
 import subprocess
+import tarfile
 from pathlib import Path
 
 import pytest
@@ -30,7 +32,7 @@ class Home:
             path.chmod(0o755)
         self.env = {
             "HOME": str(self.home),
-            "PATH": f"{self.stubs}:/usr/bin:/bin",
+            "PATH": f"{self.stubs}:/usr/bin:/bin:/sbin",
             "STUB_LOG": str(self.log),
             "STUB_VENV_TOOL": str(FIXTURES / "stub-venv-tool.sh"),
             "BIGSCREEN_REMOTE_ROOT": str(self.root),
@@ -216,6 +218,16 @@ def test_uninstall_removes_the_nightly_update(home):
     assert not (home.unit.parent / "bigscreen-remote-update.service").exists()
 
 
+def test_the_installed_uninstaller_removes_everything_but_the_config(home):
+    home.run("install.sh")
+    result = subprocess.run(
+        ["sh", str(home.data / "uninstall.sh")], env=home.env, capture_output=True, text=True, check=False
+    )
+    assert result.returncode == 0, result.stderr
+    assert not home.data.exists() and not home.unit.exists()
+    assert home.config.exists()
+
+
 def test_install_help(home):
     result = home.run("install.sh", "--help")
     assert result.returncode == 0
@@ -309,11 +321,11 @@ def test_install_takes_the_package_from_a_file_when_given_one(home, tmp_path):
 
 
 class Release:
-    """A stand-in for GitHub: a `curl` that serves a release made up in a folder."""
+    """A stand-in for GitHub: a `curl` that serves a release made up in a folder. It holds the
+    files the release job attaches (the install files, the wheel and SHA256SUMS over them) and
+    the source archive GitHub makes for every tag, which get.sh of 0.4.1 downloads."""
 
     def __init__(self, home: Home, tmp_path: Path, version: str = "v9.9.9") -> None:
-        import tarfile
-
         self.home = home
         self.served = tmp_path / "served"
         self.served.mkdir()
@@ -322,17 +334,32 @@ class Release:
         (tree / "install.sh").write_text(
             'echo "install.sh $*" >> "$STUB_LOG"\nexit "${STUB_INSTALL_EXIT:-0}"\n'
         )
-        with tarfile.open(self.served / f"{version}.tar.gz", "w:gz") as archive:
-            archive.add(tree, arcname=tree.name)
+        self.tree = f"bigscreen-remote-{version[1:]}.tar.gz"
         self.wheel = f"bigscreen_remote-{version[1:]}-py3-none-any.whl"
+        for name in (self.tree, f"{version}.tar.gz"):
+            with tarfile.open(self.served / name, "w:gz") as archive:
+                archive.add(tree, arcname=tree.name)
         (self.served / self.wheel).write_text("wheel")
+        self.sign()
         curl = home.stubs / "curl"
         curl.write_text((FIXTURES / "stub-curl.sh").read_text())
         curl.chmod(0o755)
         self.env = {"STUB_SERVED": str(self.served), "STUB_LATEST": version, "TMPDIR": str(tmp_path)}
 
+    def sign(self) -> None:
+        """Writes SHA256SUMS over the attached files, as the release job does."""
+        lines = [
+            f"{hashlib.sha256((self.served / name).read_bytes()).hexdigest()}  {name}\n"
+            for name in (self.tree, self.wheel)
+        ]
+        (self.served / "SHA256SUMS").write_text("".join(lines))
+
     def run(self, *args: str, **env: str) -> subprocess.CompletedProcess:
         return self.home.run("get.sh", *args, **{**self.env, **env})
+
+
+def urls(home: Home) -> list[str]:
+    return [call.split()[-1] for call in home.calls() if call.startswith("curl")]
 
 
 def test_get_installs_the_latest_release(home, tmp_path):
@@ -342,11 +369,11 @@ def test_get_installs_the_latest_release(home, tmp_path):
     assert "Bigscreen Remote v9.9.9" in result.stdout
     (installed,) = [call for call in home.calls() if call.startswith("install.sh")]
     assert installed.startswith("install.sh --package ") and installed.endswith(release.wheel)
-    urls = [call.split()[-1] for call in home.calls() if call.startswith("curl")]
-    assert urls == [
-        "https://github.com/Plasma-Bigscreen-Suite/bigscreen-remote/releases/latest",
-        "https://github.com/Plasma-Bigscreen-Suite/bigscreen-remote/archive/refs/tags/v9.9.9.tar.gz",
-        f"https://github.com/Plasma-Bigscreen-Suite/bigscreen-remote/releases/download/v9.9.9/{release.wheel}",
+    assert urls(home) == [
+        f"{NEW}/releases/latest",
+        f"{NEW}/releases/download/v9.9.9/SHA256SUMS",
+        f"{NEW}/releases/download/v9.9.9/{release.tree}",
+        f"{NEW}/releases/download/v9.9.9/{release.wheel}",
     ]
     assert not list(tmp_path.glob("bigscreen-remote.*")), "the download folder is removed"
 
@@ -366,6 +393,51 @@ def test_get_stops_when_there_is_no_release_or_a_download_fails(home, tmp_path):
     assert result.returncode == 1 and "latest release" in result.stderr
     result = release.run(BIGSCREEN_REMOTE_VERSION="v0.0.1")
     assert result.returncode == 1 and "v0.0.1" in result.stderr
+    assert "nothing was installed" in result.stderr
+    assert not any(call.startswith("install.sh") for call in home.calls())
+
+
+@pytest.mark.parametrize("version", ["latest", "v1..2", "v.1", "1.2.", "v1.2.3;id", "../v1"])
+def test_get_refuses_a_version_that_is_not_a_release(home, tmp_path, version):
+    release = Release(home, tmp_path)
+    result = release.run(BIGSCREEN_REMOTE_VERSION=version)
+    assert result.returncode == 1 and "Not a release" in result.stderr
+    assert not any(call.startswith("install.sh") for call in home.calls())
+
+
+def test_get_runs_nothing_from_a_download_that_does_not_match_the_sums(home, tmp_path):
+    release = Release(home, tmp_path)
+    (release.served / release.tree).write_bytes(b"changed on the way")
+    result = release.run()
+    assert result.returncode == 1
+    assert "do not match the SHA256SUMS of v9.9.9; nothing was installed" in result.stderr
+    assert not any(call.startswith("install.sh") for call in home.calls())
+
+
+def test_get_runs_nothing_when_the_wheel_does_not_match_the_sums(home, tmp_path):
+    release = Release(home, tmp_path)
+    (release.served / release.wheel).write_text("another wheel")
+    result = release.run()
+    assert result.returncode == 1 and "do not match" in result.stderr
+    assert not any(call.startswith("install.sh") for call in home.calls())
+
+
+def test_get_runs_nothing_that_the_sums_do_not_list(home, tmp_path):
+    release = Release(home, tmp_path)
+    sums = release.served / "SHA256SUMS"
+    sums.write_text("".join(line for line in sums.read_text().splitlines(True) if "whl" not in line))
+    result = release.run()
+    assert result.returncode == 1
+    assert f"{release.wheel} is not listed in the SHA256SUMS of v9.9.9" in result.stderr
+    assert not any(call.startswith("install.sh") for call in home.calls())
+
+
+def test_get_runs_nothing_from_a_release_without_sums(home, tmp_path):
+    release = Release(home, tmp_path)
+    (release.served / "SHA256SUMS").unlink()
+    result = release.run()
+    assert result.returncode == 1 and "Cannot download SHA256SUMS" in result.stderr
+    assert urls(home)[-1].endswith("/SHA256SUMS"), "nothing else is downloaded"
     assert not any(call.startswith("install.sh") for call in home.calls())
 
 
@@ -374,27 +446,28 @@ def test_get_reports_a_failed_install(home, tmp_path):
     assert release.run(STUB_INSTALL_EXIT="3").returncode == 3
 
 
-RELEASE_FILES = ("install.sh", "get.sh", "config", "contrib", "systemd", "ui", "udev")
+RELEASE_FILES = ("install.sh", "uninstall.sh", "get.sh", "config", "contrib", "systemd", "ui", "udev")
 NEW = "https://github.com/Plasma-Bigscreen-Suite/bigscreen-remote"
 OLD = "https://github.com/shreyasajj/bigscreen-remote"
 
 
 def test_an_install_of_0_4_1_updates_to_this_release_and_keeps_updating(home, tmp_path):
     """The nightly update runs the installed get.sh with the new tag. An install of 0.4.1 has the
-    get.sh of 0.4.1, which still names the repository's old address; GitHub redirects that. The
-    release it installs brings its own get.sh, so the next update asks the new address. The old
-    get.sh is still being read by its shell when the install replaces it, so the install must not
-    write into that file."""
+    get.sh of 0.4.1, which still names the repository's old address and downloads the tag's source
+    archive; GitHub redirects that. The release it installs brings its own get.sh, so the next
+    update asks the new address and checks the release's SHA256SUMS. The old get.sh is still
+    being read by its shell when the install replaces it, so the install must not write into
+    that file."""
     release = Release(home, tmp_path)
     source = tmp_path / "source" / "bigscreen-remote-9.9.9"
     source.mkdir(parents=True)
     for name in RELEASE_FILES:
         copy = shutil.copytree if (ROOT / name).is_dir() else shutil.copyfile
         copy(ROOT / name, source / name)
-    import tarfile
-
-    with tarfile.open(release.served / "v9.9.9.tar.gz", "w:gz") as archive:
-        archive.add(source, arcname=source.name)
+    for name in (release.tree, "v9.9.9.tar.gz"):
+        with tarfile.open(release.served / name, "w:gz") as archive:
+            archive.add(source, arcname=source.name)
+    release.sign()
     home.data.mkdir(parents=True)
     installed = home.data / "get.sh"
     shutil.copyfile(FIXTURES / "get-v0.4.1.sh", installed)
@@ -410,7 +483,7 @@ def test_an_install_of_0_4_1_updates_to_this_release_and_keeps_updating(home, tm
             check=False,
         )
         assert result.returncode == 0, result.stderr
-        return [call.split()[-1] for call in home.calls() if call.startswith("curl")]
+        return urls(home)
 
     assert update() == [
         f"{OLD}/archive/refs/tags/v9.9.9.tar.gz",
@@ -418,10 +491,64 @@ def test_an_install_of_0_4_1_updates_to_this_release_and_keeps_updating(home, tm
     ]
     assert f"pip install --quiet --upgrade {tmp_path}" in "\n".join(home.calls())
     assert installed.read_text() == (ROOT / "get.sh").read_text()
+    assert (home.data / "uninstall.sh").read_text() == (ROOT / "uninstall.sh").read_text()
     assert update() == [
-        f"{NEW}/archive/refs/tags/v9.9.9.tar.gz",
+        f"{NEW}/releases/download/v9.9.9/SHA256SUMS",
+        f"{NEW}/releases/download/v9.9.9/{release.tree}",
         f"{NEW}/releases/download/v9.9.9/{release.wheel}",
     ]
+
+
+def test_the_release_job_attaches_what_get_sh_downloads(home, tmp_path):
+    """scripts/release-files.sh, as the release job runs it after building the wheel: get.sh
+    then installs from exactly those files, with the real install.sh."""
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    wheel = "bigscreen_remote-9.9.9-py3-none-any.whl"
+    (dist / wheel).write_text("wheel")
+    (dist / "bigscreen_remote-9.9.9.tar.gz").write_text("sdist")
+    made = subprocess.run(
+        ["sh", str(ROOT / "scripts" / "release-files.sh"), "9.9.9", str(dist)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert made.returncode == 0, made.stderr
+    assert sorted(path.name for path in dist.iterdir()) == sorted(
+        ["SHA256SUMS", "bigscreen-remote-9.9.9.tar.gz", "bigscreen_remote-9.9.9.tar.gz", "get.sh", wheel]
+    )
+    assert (dist / "get.sh").read_text() == (ROOT / "get.sh").read_text()
+    sums = {line.split()[1]: line.split()[0] for line in (dist / "SHA256SUMS").read_text().splitlines()}
+    assert set(sums) == {path.name for path in dist.iterdir()} - {"SHA256SUMS"}
+    for name, digest in sums.items():
+        assert hashlib.sha256((dist / name).read_bytes()).hexdigest() == digest
+    with tarfile.open(dist / "bigscreen-remote-9.9.9.tar.gz") as archive:
+        names = archive.getnames()
+    for name in RELEASE_FILES:
+        assert f"bigscreen-remote-9.9.9/{name}" in names
+    assert "bigscreen-remote-9.9.9/src" not in names and "bigscreen-remote-9.9.9/tests" not in names
+
+    curl = home.stubs / "curl"
+    curl.write_text((FIXTURES / "stub-curl.sh").read_text())
+    curl.chmod(0o755)
+    result = home.run("get.sh", STUB_SERVED=str(dist), STUB_LATEST="v9.9.9", TMPDIR=str(tmp_path))
+    assert result.returncode == 0, result.stderr
+    pip = [call for call in home.calls() if call.startswith("pip install --quiet --upgrade ")]
+    assert len(pip) == 1 and pip[0].endswith(wheel)
+    assert home.unit.exists() and (home.data / "uninstall.sh").exists()
+
+
+@pytest.mark.parametrize("args", [[], ["9.9.9"], ["v9.9.9", "dist"], ["9..9", "dist"]])
+def test_the_release_files_need_a_version_and_a_folder(tmp_path, args):
+    result = subprocess.run(
+        ["sh", str(ROOT / "scripts" / "release-files.sh"), *args],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode != 0
+    assert not (tmp_path / "dist").exists()
 
 
 def test_get_refuses_an_address_that_is_not_the_repository(home, tmp_path):
@@ -436,13 +563,16 @@ def test_get_refuses_an_address_that_is_not_the_repository(home, tmp_path):
     assert result.returncode == 1 and "latest release" in result.stderr
 
 
-def test_get_needs_curl_and_tar(home, tmp_path):
+@pytest.mark.parametrize("tool", ["curl", "tar", "sha256sum"])
+def test_get_needs_curl_tar_and_sha256sum(home, tmp_path, tool):
     release = Release(home, tmp_path)
     bare = tmp_path / "bare"
     bare.mkdir()
-    (bare / "sh").symlink_to(shutil.which("sh"))
+    for name in ("sh", "curl", "tar", "sha256sum"):
+        if name != tool:
+            (bare / name).symlink_to(shutil.which(name, path=f"{home.stubs}:/usr/bin:/bin:/sbin"))
     result = release.run(PATH=str(bare))
-    assert result.returncode == 1 and "needs curl" in result.stderr
+    assert result.returncode == 1 and f"needs {tool}" in result.stderr
 
 
 def test_install_replaces_an_older_copy_of_the_app(home):
