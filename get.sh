@@ -23,7 +23,7 @@ main() {
 
     if [ -z "$version" ]; then
         # The page of the latest release redirects to that release, whose address ends in its tag.
-        page=$(curl -fsSL -o /dev/null -w '%{url_effective}' "https://github.com/$repo/releases/latest") || page=
+        page=$(curl --proto '=https' -fsSL -o /dev/null -w '%{url_effective}' "https://github.com/$repo/releases/latest") || page=
         case "$page" in
             */releases/tag/*) version=${page##*/} ;;
             *) echo "Cannot find the latest release of $repo. Is this computer online?" >&2; exit 1 ;;
@@ -40,7 +40,7 @@ main() {
 
     echo "Downloading Bigscreen Remote $version"
     for file in SHA256SUMS "$tree.tar.gz" "$wheel"; do
-        curl -fsSL -o "$work/$file" "https://github.com/$repo/releases/download/$version/$file" || {
+        curl --proto '=https' -fsSL -o "$work/$file" "https://github.com/$repo/releases/download/$version/$file" || {
             echo "Cannot download $file of release $version of $repo; nothing was installed." >&2; exit 1; }
     done
     for file in "$tree.tar.gz" "$wheel"; do
