@@ -67,6 +67,9 @@ reclaim_gaps_s = [2, 4, 8, 16, 32, 64]   # claim the input again at these gaps a
 #     { nothing = true }                            take the button and do nothing
 # With only "tap", the action runs on press (add repeat = true to repeat while held). With "hold",
 # "tap" runs on release if the button was let go before hold_ms.
+# A button with "hold" can also have "press", run the moment it goes down, and "release", run when
+# it is let go after "hold" ran (never after a tap). A short press runs press, tap; a long one
+# press, hold, release. A dbus call in "release" does not start a service and fails quietly.
 
 [buttons.lights]
 key = "KEY_COMPOSE"
@@ -76,6 +79,15 @@ global = { tap = { command = ["lights", "cycle"] }, hold = { command = ["lights"
 # Tap suspends the PC; hold opens the desktop's menu to log out, restart or shut down.
 key = "KEY_POWER"
 global = { tap = { command = ["systemctl", "suspend"] }, hold = { command = ["qdbus6", "org.kde.LogoutPrompt", "/LogoutPrompt", "promptAll"] } }
+
+# The assistant's button: a press starts listening or stops, a hold is push-to-talk (see README).
+# [buttons.voice]
+# key = "KEY_VOICECOMMAND"
+# [buttons.voice.global]
+# press = { dbus = { service = "org.bigscreen.Assist", path = "/org/bigscreen/Assist", interface = "org.bigscreen.Assist", method = "Execute", args = ['{"id": "{id}", "command": "prepare"}'] } }
+# tap = { dbus = { service = "org.bigscreen.Assist", path = "/org/bigscreen/Assist", interface = "org.bigscreen.Assist", method = "Execute", args = ['{"id": "{id}", "command": "toggle", "source": "remote"}'] } }
+# hold = { dbus = { service = "org.bigscreen.Assist", path = "/org/bigscreen/Assist", interface = "org.bigscreen.Assist", method = "Execute", args = ['{"id": "{id}", "command": "activate", "source": "remote", "mode": "hold"}'] } }
+# release = { dbus = { service = "org.bigscreen.Assist", path = "/org/bigscreen/Assist", interface = "org.bigscreen.Assist", method = "Execute", args = ['{"id": "{id}", "command": "finish"}'] } }
 
 # A button that depends on what is on screen.
 #

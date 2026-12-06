@@ -48,6 +48,8 @@ after `sh -s --`, as in `... | sh -s -- --no-start`.
 
 ### Upgrade notes
 
+- **`press` and `release` need a release newer than 0.5.0** (see the note below for how an older
+  daemon treats a file that uses something it does not know). Going back means taking them out.
 - **`dbus` actions, `[state.NAME]` tables and `when` lists need a release newer than 0.4.1.**
   A config file is checked strictly, so an older daemon rejects a file that
   uses any of them: at start it does not run, and on a reload it keeps the config it had and logs
@@ -191,6 +193,24 @@ for the short press of a button that only has `hold`. A volume key can be a butt
 moment the button goes down; add `repeat = true` to repeat it while held. With `hold`, `tap` runs
 on release if the button was let go before `hold_ms`.
 
+A button with a `hold` can have two more:
+
+| Slot | Runs |
+| --- | --- |
+| `press` | the moment the button goes down, before anyone knows whether it is a tap or a hold |
+| `tap` | on release, if it was let go before `hold_ms` |
+| `hold` | once, when it has been down for `hold_ms` |
+| `release` | when it is let go after `hold` ran; never after a tap |
+
+So a short press runs `press` then `tap`, and a long one `press`, `hold` and `release`, in that
+order. Auto-repeat from the remote while it is held runs nothing more. Two buttons held at once
+each keep their own order. If the daemon lets go of everything (a new config, or it stops) while a
+hold is running, `release` runs then, once. `press` or `release` without `hold` is refused.
+
+A `dbus` call in `release` is quiet: it does not start a service that is not running, and a
+failure is an ordinary line in the log, not a warning. Letting go of the button should not wake
+anything up, and "nothing was listening" is not a problem there.
+
 ### D-Bus actions
 
 A `dbus` action calls one method of another program on the **session bus**. `service`, `path`,
@@ -227,7 +247,41 @@ are such calls, for example:
 tap = { dbus = { service = "org.bigscreen.Glance", path = "/org/bigscreen/Glance", interface = "org.bigscreen.Glance", method = "Execute", args = ['{"id": "{id}", "command": "expand"}'] } }
 ```
 
-They are offered in the Remote Settings app and do nothing until one is given to a button. With
+They are offered in the Remote Settings app and do nothing until one is given to a button.
+
+### The assistant's button
+
+Plasma Assist takes a press to start listening or to stop, and a hold as push-to-talk: it hears
+you for as long as the button is down and answers when you let go. Its four ready-made actions,
+given to one button (here the voice button, in Remote Settings under the button's "Press", "Hold",
+"As it goes down" and "Let go after a hold"):
+
+```toml
+[buttons.voice]
+key = "KEY_VOICECOMMAND"
+
+[buttons.voice.global]
+press = { dbus = { service = "org.bigscreen.Assist", path = "/org/bigscreen/Assist", interface = "org.bigscreen.Assist", method = "Execute", args = ['{"id": "{id}", "command": "prepare"}'] } }
+tap = { dbus = { service = "org.bigscreen.Assist", path = "/org/bigscreen/Assist", interface = "org.bigscreen.Assist", method = "Execute", args = ['{"id": "{id}", "command": "toggle", "source": "remote"}'] } }
+hold = { dbus = { service = "org.bigscreen.Assist", path = "/org/bigscreen/Assist", interface = "org.bigscreen.Assist", method = "Execute", args = ['{"id": "{id}", "command": "activate", "source": "remote", "mode": "hold"}'] } }
+release = { dbus = { service = "org.bigscreen.Assist", path = "/org/bigscreen/Assist", interface = "org.bigscreen.Assist", method = "Execute", args = ['{"id": "{id}", "command": "finish"}'] } }
+```
+
+- `press`, the moment the button goes down: `prepare`. Assist opens the microphone and keeps
+  the last 3 seconds in memory, on the TV only, so that what you say before `hold_ms` is up is
+  not lost. Nothing is sent anywhere unless a turn starts; it is dropped after 3 seconds.
+- `tap`: `toggle`. Starts listening when idle, otherwise stops the turn, whatever it is doing.
+- `hold`: `activate` with `"mode": "hold"`. Listens, with what was kept since the button went
+  down, and only stops when the button is let go (or after Assist's longest hold, 30 seconds by
+  default).
+- `release`: `finish`. Sends what was heard to Home Assistant and answers. A hold shorter than
+  0.3 seconds in Assist's own reckoning is cancelled and nothing is sent.
+
+Why `hold_ms` can stay at 600: the hold is recognised only after `hold_ms`, and `prepare` is
+what keeps the first word, so a quick press still toggles and a long one still hears everything
+said from the moment the button went down. With Assist not running, the press, tap and hold each
+write a line to the log and `release` stays silent.
+ With
 the component not installed, the press only writes a line to the log. A component that is
 installed but stopped is started by the press when it ships a D-Bus service file, as the suite's
 components do.

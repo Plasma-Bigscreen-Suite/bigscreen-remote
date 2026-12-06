@@ -128,6 +128,32 @@ group = "Assistant"
 action = { dbus = { service = "org.bigscreen.Assist", path = "/org/bigscreen/Assist", interface = "org.bigscreen.Assist", method = "Execute", args = ['{"id": "{id}", "command": "activate", "source": "remote"}'] } }
 
 [[preset]]
+id = "assist-toggle"
+name = "Assistant: listen, or stop"
+group = "Assistant"
+action = { dbus = { service = "org.bigscreen.Assist", path = "/org/bigscreen/Assist", interface = "org.bigscreen.Assist", method = "Execute", args = ['{"id": "{id}", "command": "toggle", "source": "remote"}'] } }
+
+# Push-to-talk, on one button: "get ready" when it goes down (so the first word is kept), "listen
+# while held" for the hold, and "answer" for the release.
+[[preset]]
+id = "assist-prepare"
+name = "Assistant: get ready to listen"
+group = "Assistant"
+action = { dbus = { service = "org.bigscreen.Assist", path = "/org/bigscreen/Assist", interface = "org.bigscreen.Assist", method = "Execute", args = ['{"id": "{id}", "command": "prepare"}'] } }
+
+[[preset]]
+id = "assist-hold"
+name = "Assistant: listen while held"
+group = "Assistant"
+action = { dbus = { service = "org.bigscreen.Assist", path = "/org/bigscreen/Assist", interface = "org.bigscreen.Assist", method = "Execute", args = ['{"id": "{id}", "command": "activate", "source": "remote", "mode": "hold"}'] } }
+
+[[preset]]
+id = "assist-finish"
+name = "Assistant: answer what was heard"
+group = "Assistant"
+action = { dbus = { service = "org.bigscreen.Assist", path = "/org/bigscreen/Assist", interface = "org.bigscreen.Assist", method = "Execute", args = ['{"id": "{id}", "command": "finish"}'] } }
+
+[[preset]]
 id = "assist-cancel"
 name = "Assistant: cancel"
 group = "Assistant"
