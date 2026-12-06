@@ -142,9 +142,9 @@ def test_every_address_names_the_repository_where_it_is_now():
     assert f"https://github.com/{REPOSITORY}/releases/latest" == update.LATEST
     get = (ROOT / "get.sh").read_text()
     assert f"\n    repo={REPOSITORY}\n" in get
-    assert f"raw.githubusercontent.com/{REPOSITORY}/main/get.sh" in get
+    one_line = f"curl -fsSL https://github.com/{REPOSITORY}/releases/latest/download/get.sh | sh"
+    assert one_line in get
     assert f"api.github.com/repos/{REPOSITORY}/releases/latest" in (ROOT / "ui" / "Backend.qml").read_text()
-    one_line = f"curl -fsSL https://raw.githubusercontent.com/{REPOSITORY}/main/get.sh | sh"
     assert one_line in (ROOT / "ui" / "Main.qml").read_text()
     assert one_line in (ROOT / "README.md").read_text()
     for path in ("get.sh", "src/bigscreen_remote/update.py", "ui/Backend.qml", "ui/Main.qml"):

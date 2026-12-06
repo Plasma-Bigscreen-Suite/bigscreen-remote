@@ -26,17 +26,20 @@ keyboard.
 ## Install
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/Plasma-Bigscreen-Suite/bigscreen-remote/main/get.sh | sh
+curl -fsSL https://github.com/Plasma-Bigscreen-Suite/bigscreen-remote/releases/latest/download/get.sh | sh
 ```
 
-That downloads the latest release and runs its `install.sh`. From a checkout, run `./install.sh`
-yourself instead.
+That downloads the latest release's install files and wheel, checks both against the release's
+`SHA256SUMS` (nothing is unpacked or run if they do not match), and runs its `install.sh`.
+`BIGSCREEN_REMOTE_VERSION=v1.2.3` before `sh` installs that release instead; options for
+`install.sh` go after `sh -s --`. From a checkout, run `./install.sh` yourself instead.
 
 Either way, this creates a virtual environment in `~/.local/share/bigscreen-remote`, writes a default config
 if you have none, installs and starts the `bigscreen-remote` user service, and stops Bigscreen's
 input handler and keeps it from starting, so the CEC adapter is free (Bigscreen loses its gamepad
 support until you uninstall). Run it again to upgrade; your config is never
-overwritten. `./uninstall.sh`, from a checkout, removes everything but the config.
+overwritten. `sh ~/.local/share/bigscreen-remote/uninstall.sh` (or `./uninstall.sh` from a
+checkout) removes everything but the config.
 
 Once installed, it keeps itself up to date: a timer looks for a newer release once a day (at
 night, or when the computer is next on) and installs it the same way. It waits while the Remote
