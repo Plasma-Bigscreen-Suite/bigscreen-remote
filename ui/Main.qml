@@ -65,6 +65,8 @@ Window {
             parts.push("Press: " + scope.tap.label);
         if (scope.hold)
             parts.push("Hold: " + scope.hold.label);
+        if (scope.release)
+            parts.push("Let go: " + scope.release.label);
         return parts.join("    ") || normal(button.role === "volume");
     }
 
@@ -197,7 +199,7 @@ Window {
 
             entries: {
                 const rows = [];
-                const scopes = button ? button.scopes : [{ scope: "global", title: "In every app", tap: null, hold: null }];
+                const scopes = button ? button.scopes : [{ scope: "global", title: "In every app", tap: null, hold: null, press: null, release: null }];
                 const perApp = button && button.mode === "apps";
                 for (const scope of scopes) {
                     rows.push({
@@ -212,6 +214,19 @@ Window {
                         detail: scope.hold ? scope.hold.label : (scope.tap && !navigation ? "Nothing extra" : window.normal(volumeKey)),
                         run: () => page.pick(scope.scope, "hold", scope.hold)
                     });
+                    // Only a button with a hold can run something as it goes down and as it is let go.
+                    if (scope.hold) {
+                        rows.push({
+                            title: "As it goes down",
+                            detail: scope.press ? scope.press.label : "Nothing extra",
+                            run: () => page.pick(scope.scope, "press", scope.press)
+                        });
+                        rows.push({
+                            title: "Let go after a hold",
+                            detail: scope.release ? scope.release.label : "Nothing extra",
+                            run: () => page.pick(scope.scope, "release", scope.release)
+                        });
+                    }
                     if (scope.scope.startsWith("app:"))
                         rows.push({ danger: true, title: "Remove " + scope.title, run: () => window.apply({ op: "remove_scope", button: name, scope: scope.scope }) });
                 }
@@ -282,7 +297,10 @@ Window {
             property var current: null
             property var returnTo: null
 
-            title: (slot === "tap" ? "When pressed" : "When held")
+            readonly property var titles: ({ tap: "When pressed", hold: "When held", press: "As it goes down", release: "When let go after a hold" })
+            readonly property var nothing: ({ tap: "Pressing does nothing of its own", hold: "Holding does nothing of its own", press: "Nothing runs as it goes down", release: "Nothing runs when it is let go" })
+
+            title: titles[slot]
             // Start on the action that is chosen now.
             startIndex: current ? Math.max(0, backend.state.presets.findIndex(preset => preset.id === current.preset)) : 0
 
@@ -328,7 +346,7 @@ Window {
                 rows.push({ title: "Press keys", note: mark("keys"), detail: chosen("keys"), run: () => page.custom("keys", "Press keys", "Key names pressed together, such as: LEFTCTRL F") });
                 rows.push({ title: "Send a CEC command", note: mark("cec"), detail: chosen("cec"), run: () => page.custom("cec", "Send a CEC command", "One of on, standby, as, volup, voldown, mute, or a frame such as: tx 10:36") });
                 if (current)
-                    rows.push({ danger: true, title: "Remove this action", detail: slot === "tap" ? "Pressing does nothing of its own" : "Holding does nothing of its own", run: () => page.send(null) });
+                    rows.push({ danger: true, title: "Remove this action", detail: nothing[slot], run: () => page.send(null) });
                 return rows;
             }
         }

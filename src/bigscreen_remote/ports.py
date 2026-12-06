@@ -72,9 +72,11 @@ class BusCaller(Protocol):
         *,
         timeout_s: float,
         owner: str,
+        quiet: bool = False,
     ) -> bool:
         """Start a method call on the session bus without waiting for its answer. False if it
-        was not started, because there is no session bus."""
+        was not started, because there is no session bus. `quiet`: the call starts no service
+        that is not running, and its failure is logged at info level only."""
 
 
 class StateSource(Protocol):

@@ -83,9 +83,14 @@ class SleepConfig:
 
 @dataclass(frozen=True)
 class Binding:
+    """What a button does. `press` runs as it goes down, before it is known whether it is a tap or a
+    hold; `release` runs as it is let go after `hold` ran (never after a tap). Both need `hold`."""
+
     tap: tuple[Any, ...] = ()
     hold: tuple[Any, ...] = ()
     repeat: bool = False
+    press: tuple[Any, ...] = ()
+    release: tuple[Any, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -281,16 +286,21 @@ def _binding(table: Any, path: str, errors: list[str]) -> Binding | None:
     section = _Section(table, path, errors)
     if section.seen is None:
         return None
-    tap = _actions(section.raw("tap"), f"{path}.tap", errors) if "tap" in section.table else ()
-    hold = _actions(section.raw("hold"), f"{path}.hold", errors) if "hold" in section.table else ()
+    slots = {
+        slot: _actions(section.raw(slot), f"{path}.{slot}", errors) if slot in section.table else ()
+        for slot in ("tap", "hold", "press", "release")
+    }
     repeat = section.get("repeat", _boolean, False)
     section.finish()
     if len(errors) == before:
-        if not tap and not hold:
+        if not slots["tap"] and not slots["hold"]:
             errors.append(f"{path}: needs tap or hold")
-        elif repeat and hold:
+        elif repeat and slots["hold"]:
             errors.append(f"{path}.repeat: only allowed with tap alone")
-    return Binding(tap, hold, repeat)
+        for slot in ("press", "release"):
+            if slots[slot] and not slots["hold"]:
+                errors.append(f"{path}.{slot}: only allowed with hold")
+    return Binding(slots["tap"], slots["hold"], repeat, slots["press"], slots["release"])
 
 
 _CONDITION_KEYS = ("state", "equals", "in")

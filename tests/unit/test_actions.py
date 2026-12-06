@@ -313,3 +313,12 @@ def test_run_dbus_without_a_session_bus_is_logged_not_raised(caplog, connected):
         runner.run(DbusSpec(**GLANCE), owner="info")
     assert "D-Bus call of button info not made, there is no session bus" in caplog.text
     assert "org.bigscreen.Glance.Execute" in caplog.text
+
+
+def test_a_quiet_action_makes_a_quiet_call_and_the_next_one_is_not():
+    runner, bus = make_dbus()
+    spec = DbusSpec(**GLANCE, signature="s", args=("x",))
+    runner.run(spec, owner="a", quiet=True)
+    runner.run(spec, owner="a")
+    assert bus.quiet == [True, False]
+    assert runner.quiet is False

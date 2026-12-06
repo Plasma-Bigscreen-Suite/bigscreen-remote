@@ -217,6 +217,10 @@ def test_the_power_menu_is_a_shipped_preset_and_the_default_hold_of_power():
 COMPONENT_PRESETS = {
     "assist-activate": ("Assist", {"command": "activate", "source": "remote"}),
     "assist-cancel": ("Assist", {"command": "cancel"}),
+    "assist-toggle": ("Assist", {"command": "toggle", "source": "remote"}),
+    "assist-prepare": ("Assist", {"command": "prepare"}),
+    "assist-hold": ("Assist", {"command": "activate", "source": "remote", "mode": "hold"}),
+    "assist-finish": ("Assist", {"command": "finish"}),
     "glance-expand": ("Glance", {"command": "expand"}),
     "glance-minimize": ("Glance", {"command": "minimize"}),
     "glance-dismiss": ("Glance", {"command": "dismiss"}),

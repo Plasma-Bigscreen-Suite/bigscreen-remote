@@ -6,7 +6,12 @@ that a `when` condition tests.
 
 A key does what it normally does wherever nothing else is set for it: a volume key changes the
 volume, any other key is passed on. That holds for a button with no action in the app that is
-open, and for the short press of a button that only has a hold action."""
+open, and for the short press of a button that only has a hold action.
+
+A button with a hold action runs, in order: `press` as it goes down; then either `tap` when it is
+let go before `hold_ms`, or `hold` at `hold_ms` and `release` when it is let go. `release` runs
+exactly once after `hold`, also when the key is let go of by `release_all` (a new config, or the
+daemon stopping) or its release was lost (pressed again with none in between)."""
 
 import logging
 from collections.abc import Callable
@@ -73,10 +78,12 @@ class Router:
             self._release(event)
 
     def release_all(self) -> None:
-        """Let go of everything: release forwarded keys, stop timers, and ignore the rest of each
-        key that is still physically down, so its real release is not sent a second time."""
+        """Let go of everything: release forwarded keys, stop timers, finish holds, and ignore the
+        rest of each key that is still physically down, so its real release is not sent a second
+        time."""
         for (device, code), held in self._held.items():
             self._cancel(held)
+            self._let_go(held)
             if held.kind is _Kind.FORWARD:
                 self._write(InputEvent(device, keycodes.EV_KEY, code, RELEASE))
                 self._write(InputEvent(device, keycodes.EV_SYN, 0, 0))
@@ -97,6 +104,7 @@ class Router:
         key = (event.device, event.code)
         if key in self._held:  # pressed again with no release in between
             self._cancel(self._held[key])
+            self._let_go(self._held[key])
         if self._capture is not None:
             listener, self._capture = self._capture, None
             self._held[key] = _Held(_Kind.SWALLOW)
@@ -121,6 +129,7 @@ class Router:
             return
         held = self._held[key] = _Held(_Kind.BUTTON, binding=binding, owner=button.name)
         if binding.hold:
+            self._run(held, binding.press, "down")
             held.timer = self.clock.call_later(self.config.timing.hold_ms / 1000, lambda: self._hold(held))
         else:
             self._run(held, binding.tap, "press")
@@ -143,6 +152,7 @@ class Router:
                 self._run(held, held.binding.tap, "press")
             else:
                 self._normal_tap(event.code)
+        self._let_go(held)
 
     def _state(self, name: str) -> str | None:
         """The value of a state a `when` condition tests; None, which matches nothing, if it
@@ -198,11 +208,18 @@ class Router:
         held.timer = None
         self._run(held, held.binding.hold, "hold")
 
-    def _run(self, held: _Held, specs, what: str) -> None:
+    def _let_go(self, held: _Held) -> None:
+        """The end of a hold: its release actions, once. They are quiet, since they only finish
+        what the hold began: a failure is not worth a warning, and no service is started for one."""
+        if held.kind is _Kind.BUTTON and held.hold_fired:
+            held.hold_fired = False
+            self._run(held, held.binding.release, "release", quiet=True)
+
+    def _run(self, held: _Held, specs, what: str, *, quiet: bool = False) -> None:
         if specs:
             log.info("Button %s: %s", held.owner, what)
         for spec in specs:
-            self.actions.run(spec, owner=held.owner)
+            self.actions.run(spec, owner=held.owner, quiet=quiet)
 
     @staticmethod
     def _cancel(held: _Held) -> None:

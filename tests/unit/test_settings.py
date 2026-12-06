@@ -78,7 +78,16 @@ def test_state_ends_with_the_volume_keys_as_buttons_not_yet_saved(rig):
         ("Volume down", "KEY_VOLUMEDOWN", "volume", False, ""),
         ("Mute", "KEY_MUTE", "volume", False, ""),
     ]
-    assert volume[0]["scopes"] == [{"scope": "global", "title": "In every app", "tap": None, "hold": None}]
+    assert volume[0]["scopes"] == [
+        {
+            "scope": "global",
+            "title": "In every app",
+            "tap": None,
+            "hold": None,
+            "press": None,
+            "release": None,
+        }
+    ]
     lights = rig.button("lights")
     assert (lights["role"], lights["saved"]) == ("", True)
 
@@ -298,7 +307,11 @@ def test_an_app_id_with_dots_and_spaces_round_trips(rig):
             {"button": "new", "key": "KEY_COMPOSE", "scope": "global", "slot": "tap", "action": PLAY},
             '"lights"',
         ),
-        ({"button": "lights", "scope": "global", "slot": "press", "action": PLAY}, "slot"),
+        ({"button": "lights", "scope": "global", "slot": "bogus", "action": PLAY}, "slot"),
+        (
+            {"button": "star", "key": "KEY_F5", "scope": "global", "slot": "release", "action": PLAY},
+            "with a hold",
+        ),
         ({"button": "lights", "scope": "bogus", "slot": "tap", "action": PLAY}, "scope"),
         ({"button": "lights", "scope": "app:", "slot": "tap", "action": PLAY}, "scope"),
         ({"button": "lights", "scope": "default", "slot": "tap", "action": PLAY}, "same in every app"),
@@ -546,3 +559,31 @@ def test_a_config_that_is_not_text_is_reported_and_left_alone(rig):
     assert "cannot read" in rig.settings.state()["error"]
     assert "cannot read" in rig.set("lights", "global", "tap", PLAY)
     assert rig.path.read_bytes() == b"\xff\xfe"
+
+
+TOGGLE, PREPARE = {"preset": "assist-toggle", "value": ""}, {"preset": "assist-prepare", "value": ""}
+HOLD, FINISH = {"preset": "assist-hold", "value": ""}, {"preset": "assist-finish", "value": ""}
+
+
+def test_the_assistant_button_is_set_up_slot_by_slot(rig):
+    assert rig.set("voice", "global", "tap", TOGGLE, key="KEY_VOICECOMMAND") == ""
+    assert (
+        rig.set("voice", "global", "press", PREPARE)
+        == "this runs only with a hold: set what holding it does first"
+    )
+    assert rig.set("voice", "global", "hold", HOLD) == ""
+    assert rig.set("voice", "global", "press", PREPARE) == ""
+    assert rig.set("voice", "global", "release", FINISH) == ""
+    table = rig.data()["buttons"]["voice"]["global"]
+    assert list(table) == ["tap", "hold", "press", "release"]
+    assert "finish" in table["release"]["dbus"]["args"][0]
+    shown = rig.button("voice")["scopes"][0]
+    assert shown["press"]["label"] == "Assistant: get ready to listen"
+    assert shown["release"]["label"] == "Assistant: answer what was heard"
+    (button,) = [b for b in config.parse(rig.path.read_text()).buttons.values() if b.name == "voice"]
+    binding = button.global_
+    assert binding.press and binding.release
+    # Taking the hold away takes what goes with it.
+    assert rig.set("voice", "global", "hold", None) == ""
+    assert list(rig.data()["buttons"]["voice"]["global"]) == ["tap"]
+    assert rig.button("voice")["scopes"][0]["release"] is None

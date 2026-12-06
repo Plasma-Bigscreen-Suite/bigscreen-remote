@@ -34,7 +34,9 @@ NAVIGATION_KEYS = frozenset(
         "KEY_ESC",
     }
 )
-SLOTS = ("tap", "hold")
+SLOTS = ("tap", "hold", "press", "release")
+# These two belong to a hold: they run as the button goes down and as it is let go after a hold.
+WITH_HOLD = ("press", "release")
 LIGHTS_DEFAULTS: dict[str, Any] = {"hyperhdr": "", "ledfx": "", "wled": [], "switch_gap_s": 0.15}
 _VOLUME = (("up", "Volume up"), ("down", "Volume down"), ("mute", "Mute"))
 TIMINGS = ("hold_ms", "ramp_delay_ms", "ramp_period_ms")
@@ -92,7 +94,7 @@ class Settings:
         # A volume key with nothing set for it is shown all the same, ready to be given an action.
         for (_, title), key in zip(_VOLUME, volume, strict=True):
             if key not in taken:
-                plain = {"scope": "global", "title": "In every app", "tap": None, "hold": None}
+                plain = {"scope": "global", "title": "In every app", **dict.fromkeys(SLOTS)}
                 buttons.append(
                     {
                         "name": title,
@@ -235,7 +237,7 @@ class Settings:
         if not name.strip():
             raise _Refused("button: give the button a name")
         if slot not in SLOTS:
-            raise _Refused('slot: must be "tap" or "hold"')
+            raise _Refused('slot: must be "tap", "hold", "press" or "release"')
         app = scope.removeprefix("app:")
         if scope not in ("global", "default") and (not scope.startswith("app:") or not app.strip()):
             raise _Refused('scope: must be "global", "default" or "app:" and an app ID')
@@ -269,6 +271,12 @@ class Settings:
             binding[slot] = action
         if "hold" in binding:
             binding.pop("repeat", None)
+        elif action is not None and slot in WITH_HOLD:
+            raise _Refused("this runs only with a hold: set what holding it does first")
+        else:
+            # Without its hold, what runs as the button goes down and is let go goes too.
+            for other in WITH_HOLD:
+                binding.pop(other, None)
         _tidy(buttons, name)
 
     def _action(self, wanted: Any) -> dict[str, Any] | None:

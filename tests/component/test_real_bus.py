@@ -19,11 +19,14 @@ from dbus_next import Message, Variant
 from dbus_next.aio import MessageBus
 from dbus_next.service import PropertyAccess, ServiceInterface, dbus_property, method
 
+from bigscreen_remote import keycodes
 from bigscreen_remote.actions import ActionRunner, parse_action
 from bigscreen_remote.adapters.bus_calls import SessionCalls
 from bigscreen_remote.adapters.states import BusStates
-from bigscreen_remote.config import StateConfig
-from tests.fakes import FakeRunner, FakeSink, FakeTv
+from bigscreen_remote.config import StateConfig, parse
+from bigscreen_remote.ports import InputEvent
+from bigscreen_remote.router import Router
+from tests.fakes import FakeApps, FakeClock, FakeRunner, FakeSink, FakeTv
 
 NAME = "org.bigscreen.RemoteTest"
 PATH = "/org/bigscreen/RemoteTest"
@@ -254,3 +257,83 @@ async def test_a_change_announced_by_another_program_is_not_believed(buses):
     peer.show("passive")
     await until(lambda: states.value("peer") == "passive")
     await states.close()
+
+
+def assistant_button(name=NAME):
+    """The assistant's push-to-talk button, as the README sets it up, calling `name`."""
+
+    def call(command, **extra):
+        request = json.dumps({"id": "{id}", "command": command, **extra})
+        target = f"service = '{name}', path = '{PATH}', interface = '{name}', method = 'Execute'"
+        return f"{{ dbus = {{ {target}, args = ['{request}'] }} }}"
+
+    return parse(
+        "[buttons.voice]\nkey = 'KEY_VOICECOMMAND'\n[buttons.voice.global]\n"
+        f"press = {call('prepare')}\ntap = {call('toggle', source='remote')}\n"
+        f"hold = {call('activate', source='remote', mode='hold')}\nrelease = {call('finish')}\n"
+    )
+
+
+async def router_on(connect, name=NAME):
+    calls, runner = await runner_on(connect)
+    clock = FakeClock()
+    router = Router(
+        assistant_button(name), sink=FakeSink(), tv=FakeTv(), apps=FakeApps(), actions=runner, clock=clock
+    )
+    return calls, router, clock
+
+
+def voice(value):
+    return InputEvent("kbd", keycodes.EV_KEY, keycodes.code("KEY_VOICECOMMAND"), value)
+
+
+def commands(peer):
+    return [{k: v for k, v in json.loads(r).items() if k != "id"} for r in peer.requests]
+
+
+async def test_the_assistant_button_pressed_briefly_prepares_then_toggles(buses):
+    peer = Peer()
+    await serve(buses, peer)
+    calls, router, clock = await router_on(buses)
+    router.handle(voice(1))
+    await calls.wait()
+    assert commands(peer) == [{"command": "prepare"}]
+    clock.advance(0.3)
+    router.handle(voice(0))
+    clock.advance(5)
+    await calls.wait()
+    assert commands(peer) == [{"command": "prepare"}, {"command": "toggle", "source": "remote"}]
+
+
+async def test_the_assistant_button_held_prepares_listens_and_finishes(buses):
+    peer = Peer()
+    await serve(buses, peer)
+    calls, router, clock = await router_on(buses)
+    router.handle(voice(1))
+    clock.advance(0.6)
+    for _ in range(5):
+        router.handle(voice(2))  # auto-repeat while held
+    await calls.wait()
+    router.handle(voice(0))
+    await calls.wait()
+    assert commands(peer) == [
+        {"command": "prepare"},
+        {"command": "activate", "source": "remote", "mode": "hold"},
+        {"command": "finish"},
+    ]
+
+
+async def test_letting_go_with_the_assistant_not_running_is_no_warning(buses, caplog):
+    calls, router, clock = await router_on(buses, name="org.bigscreen.RemoteTest.Absent")
+    with caplog.at_level(logging.INFO):
+        router.handle(voice(1))
+        clock.advance(0.6)
+        await calls.wait()
+        router.handle(voice(0))
+        await calls.wait()
+    records = [r for r in caplog.records if r.name == "bigscreen_remote.adapters.bus_calls"]
+    assert [r.levelno for r in records] == [logging.WARNING, logging.WARNING, logging.INFO]
+    # The bus answers NameHasNoOwner, not ServiceUnknown, only to a call that asks not to start
+    # anything: the release would not have started the assistant.
+    assert "ServiceUnknown" in records[0].getMessage()
+    assert "NameHasNoOwner" in records[-1].getMessage()

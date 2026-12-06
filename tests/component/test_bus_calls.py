@@ -3,7 +3,7 @@
 import asyncio
 import logging
 
-from dbus_next import MessageType
+from dbus_next import MessageFlag, MessageType
 
 from bigscreen_remote.actions import ActionRunner, parse_action
 from bigscreen_remote.adapters.bus_calls import SessionCalls
@@ -146,3 +146,30 @@ async def test_close_cancels_the_calls_still_waiting():
     await asyncio.sleep(0)
     await calls.close()
     assert calls._tasks == set()
+
+
+async def test_a_quiet_call_starts_no_service_and_its_failure_is_not_a_warning(caplog):
+    bus, peer = glance_bus()
+    peer.stop()
+    calls = SessionCalls()
+    calls.attach(bus)
+    with caplog.at_level(logging.INFO):
+        calls.call(*GLANCE, "s", ["x"], timeout_s=1.0, owner="voice", quiet=True)
+        call(calls, "y")
+        await calls.wait()
+    quiet, loud = bus.messages
+    assert quiet.flags == MessageFlag.NO_AUTOSTART
+    assert loud.flags == MessageFlag.NONE
+    levels = [(record.levelname, record.getMessage()) for record in caplog.records]
+    assert levels == [
+        (
+            "INFO",
+            "Button voice: org.bigscreen.Glance.Execute on org.bigscreen.Glance refused: "
+            "org.freedesktop.DBus.Error.ServiceUnknown",
+        ),
+        (
+            "WARNING",
+            "Button info: org.bigscreen.Glance.Execute on org.bigscreen.Glance refused: "
+            "org.freedesktop.DBus.Error.ServiceUnknown",
+        ),
+    ]
