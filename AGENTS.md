@@ -61,9 +61,11 @@ config/         the example config, installed as the default
 systemd/ udev/  the user service unit; a uinput rule for machines that need one
 ui/             the Remote Settings app: QML run by qml6, no rules of its own (outside the coverage gate)
 contrib/lights  the house's ambient-light script (outside the package and the coverage gate)
-scripts/        capture-cec.sh (record cec-client output), smoke-tv.sh (inspect a live install)
+scripts/        capture-cec.sh (record cec-client output), smoke-tv.sh (inspect a live install),
+                release-files.sh (the release job: install files, get.sh and SHA256SUMS)
 install.sh uninstall.sh
-get.sh          the one-line install: downloads the latest release and runs its install.sh
+get.sh          the one-line install: downloads the latest release's install files and wheel,
+                checks them against its SHA256SUMS, and runs its install.sh
 ```
 
 ## Commands

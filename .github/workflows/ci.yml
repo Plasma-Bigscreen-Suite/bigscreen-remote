@@ -95,6 +95,8 @@ jobs:
               sys.exit(1)
           PY
           python -m build --outdir dist
+          # The install files get.sh downloads, and SHA256SUMS over everything attached.
+          sh scripts/release-files.sh "$VERSION" dist
       - name: Upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -568,7 +568,7 @@ Window {
                         x: window.u * 0.8
                         width: parent.width - window.u * 1.6
                         wrapMode: Text.WrapAnywhere
-                        text: "curl -fsSL https://raw.githubusercontent.com/Plasma-Bigscreen-Suite/bigscreen-remote/main/get.sh | sh"
+                        text: "curl -fsSL https://github.com/Plasma-Bigscreen-Suite/bigscreen-remote/releases/latest/download/get.sh | sh"
                         color: window.ink
                         font.family: "monospace"
                         font.pixelSize: window.u * 0.72
