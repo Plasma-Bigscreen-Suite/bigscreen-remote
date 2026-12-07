@@ -11,7 +11,12 @@ Bound in the Bigscreen Remote config as:
     global = { tap = { command = ["lights", "cycle"] }, hold = { command = ["lights", "off"] } }
 
 Addresses come from ~/.config/bigscreen-remote/lights.toml (see lights.example.toml). The current
-state is remembered in ~/.local/state/bigscreen-remote/lights, because LedFx only has a toggle."""
+state is remembered in ~/.local/state/bigscreen-remote/lights, to know what comes next in the cycle.
+
+LedFx's API can only toggle its pause, and LedFx may have been restarted (paused) since the last
+run, so the script reads whether LedFx is paused and toggles only when that differs from what the
+new state wants. On every change LedFx is made to match: paused unless the new state is "ledfx".
+If LedFx cannot be read, the remembered state is trusted instead."""
 
 import json
 import os
@@ -37,6 +42,16 @@ def state_path() -> Path:
     return Path(base) / "bigscreen-remote" / "lights"
 
 
+def read_json(url: str):
+    """GET `url` and return its parsed JSON body, or None (after printing why) when that fails."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, method="GET"), timeout=TIMEOUT_S) as reply:
+            return json.loads(reply.read())
+    except (OSError, ValueError) as error:
+        print(f"lights: {url}: {error}", file=sys.stderr)
+        return None
+
+
 def request(url: str, method: str, body: dict | None = None) -> None:
     data = json.dumps(body).encode() if body is not None else None
     headers = {"Content-Type": "application/json"} if body is not None else {}
@@ -49,9 +64,10 @@ def request(url: str, method: str, body: dict | None = None) -> None:
 
 
 class Lights:
-    def __init__(self, config: dict, send=None, sleep=None) -> None:
+    def __init__(self, config: dict, send=None, sleep=None, fetch=None) -> None:
         self.config = config
         self.send = send or request
+        self.fetch = fetch or read_json
         self.sleep = sleep or time.sleep
         self.gap = float(config.get("switch_gap_s", 0.15))
 
@@ -59,8 +75,15 @@ class Lights:
         body = {"command": "componentstate", "componentstate": {"component": "ALL", "state": on}}
         self.send(self.config["hyperhdr"], "POST", body)
 
-    def ledfx_toggle(self) -> None:
-        self.send(self.config["ledfx"].rstrip("/") + "/virtuals", "PUT")
+    def ledfx(self, on: bool, was_on: bool) -> None:
+        """Make LedFx play (`on`) or pause. `was_on` is the remembered state, used only when
+        LedFx's own state cannot be read. Its API has no "set": a PUT toggles the pause."""
+        url = self.config["ledfx"].rstrip("/") + "/virtuals"
+        answer = self.fetch(url)
+        paused = answer.get("paused") if isinstance(answer, dict) else None
+        playing = not paused if isinstance(paused, bool) else was_on
+        if playing != on:
+            self.send(url, "PUT")
 
     def power(self, on: bool) -> None:
         for host in self.config.get("wled", []):
@@ -76,8 +99,10 @@ class Lights:
         # Stop whatever should no longer drive the strips.
         if had_h and not want_h:
             self.hyperhdr(False)
-        if had_l and not want_l:
-            self.ledfx_toggle()
+        # LedFx is checked on every change, not only when the remembered state says it ran: it is
+        # restarted paused after a wake, and may have been started by hand.
+        if not want_l:
+            self.ledfx(False, had_l)
         # Wake the strips before a new source starts writing.
         if want_power and not had_power:
             self.power(True)
@@ -87,8 +112,8 @@ class Lights:
             self.sleep(self.gap)  # let the old source's last frame clear
         if want_h and not had_h:
             self.hyperhdr(True)
-        if want_l and not had_l:
-            self.ledfx_toggle()
+        if want_l:
+            self.ledfx(True, had_l)
         # Going off: blank every strip once the sources have stopped.
         if not want_power and had_power:
             self.power(False)
