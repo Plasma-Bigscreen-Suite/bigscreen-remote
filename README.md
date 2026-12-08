@@ -1,6 +1,6 @@
-# Living Room Remote
+# Velune Remote
 
-> **Independent project:** Living Room Remote is part of the [Living Room Suite](https://github.com/Plasma-Bigscreen-Suite), an unofficial, independent project for Linux television setups. It is not affiliated with or endorsed by KDE. Existing repository, release, package, command and service identifiers remain unchanged during the naming transition.
+> **Independent project:** Velune Remote is part of the [Velune](https://github.com/Plasma-Bigscreen-Suite), an unofficial, independent project for Linux television setups. It is not affiliated with or endorsed by KDE. Existing repository, release, package, command and service identifiers remain unchanged during the naming transition.
 
 A small daemon for a TV PC running KDE Plasma Bigscreen (Plasma 6, Wayland) with a cheap USB air
 remote, the kind whose receiver shows up as a keyboard. It runs as your own user and:
