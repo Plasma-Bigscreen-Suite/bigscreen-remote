@@ -41,7 +41,9 @@ if you have none, installs and starts the `bigscreen-remote` user service, and s
 input handler and keeps it from starting, so the CEC adapter is free (Bigscreen loses its gamepad
 support until you uninstall). Run it again to upgrade; your config is never
 overwritten. `sh ~/.local/share/bigscreen-remote/uninstall.sh` (or `./uninstall.sh` from a
-checkout) removes everything but the config.
+checkout) removes everything but the config. If stopping an installed service or timer fails,
+the uninstaller keeps the installed files and reports the failed unit. Correct the user-service
+error and run the same uninstall command again.
 
 Once installed, it keeps itself up to date: a timer looks for a newer release once a day (at
 night, or when the computer is next on) and installs it the same way. It waits while the Remote

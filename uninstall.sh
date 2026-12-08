@@ -7,8 +7,12 @@ config_dir=${XDG_CONFIG_HOME:-$HOME/.config}/bigscreen-remote
 units=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
 handler_dropin=app-org.kde.plasma.bigscreen.inputhandler@.service.d
 
-systemctl --user disable --now bigscreen-remote-update.timer 2>/dev/null || true
-systemctl --user disable --now bigscreen-remote.service 2>/dev/null || true
+for unit in bigscreen-remote-update.timer bigscreen-remote.service; do
+    if [ -f "$units/$unit" ] && ! systemctl --user disable --now "$unit"; then
+        echo "Could not stop $unit; installed files were kept. Fix the user service error and retry uninstall.sh." >&2
+        exit 1
+    fi
+done
 [ -x "$data/venv/bin/bigscreen-remote" ] && "$data/venv/bin/bigscreen-remote" settings --close 2>/dev/null || true
 rm -f "$units/bigscreen-remote.service" "$HOME/.local/bin/lights"
 rm -f "$units/bigscreen-remote-update.service" "$units/bigscreen-remote-update.timer"
