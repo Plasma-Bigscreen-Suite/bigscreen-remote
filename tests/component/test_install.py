@@ -218,6 +218,24 @@ def test_uninstall_removes_the_nightly_update(home):
     assert not (home.unit.parent / "bigscreen-remote-update.service").exists()
 
 
+@pytest.mark.parametrize("unit", ["bigscreen-remote-update.timer", "bigscreen-remote.service"])
+def test_uninstall_keeps_installed_files_when_stopping_a_unit_fails(home, unit):
+    assert home.run("install.sh").returncode == 0
+    systemctl = home.stubs / "systemctl"
+    original = systemctl.read_text()
+    systemctl.write_text('#!/bin/sh\ncase "$*" in *"' + unit + '"*) exit 1 ;; esac\nexit 0\n')
+    result = home.run("uninstall.sh")
+    assert result.returncode != 0
+    assert unit in result.stderr
+    assert home.data.is_dir() and home.unit.is_file() and home.dropin.is_file()
+    assert (home.data / "uninstall.sh").is_file()
+    assert home.config.is_file()
+    systemctl.write_text(original)
+    assert home.run("uninstall.sh").returncode == 0
+    assert not home.data.exists() and not home.unit.exists()
+    assert home.config.is_file()
+
+
 def test_the_installed_uninstaller_removes_everything_but_the_config(home):
     home.run("install.sh")
     result = subprocess.run(
