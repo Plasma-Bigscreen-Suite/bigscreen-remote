@@ -16,8 +16,10 @@ daemon stopping) or its release was lost (pressed again with none in between).
 A button with a double-tap action waits `double_ms` after a short press before it does what a
 single tap does. A second press of the same key within that time runs `double` instead, at once
 and alone: neither the tap, nor `press`, nor a hold belongs to that second press. Any other key
-pressed meanwhile ends the wait, and the single tap runs first. A button without a double-tap
-action waits for nothing."""
+pressed meanwhile ends the wait, and the single tap runs first. So does a second press that the
+wake rule swallows or that the settings app is waiting to learn. What the second press does is
+decided by the first: a change of focused app or state in between changes nothing. A button
+without a double-tap action waits for nothing."""
 
 import logging
 from collections.abc import Callable
@@ -124,14 +126,18 @@ class Router:
         if key in self._held:  # pressed again with no release in between
             self._cancel(self._held[key])
             self._let_go(self._held[key])
+        # The wake rule is asked for every press, the second of a double tap too; a key the
+        # settings app is waiting for is not asked about, as before.
+        gated = self._capture is None and self._gated()
         waiting, self._waiting = self._waiting, None
         if waiting is not None:
             waiting.timer.cancel()
-            if waiting.key == key:
+            if waiting.key == key and self._capture is None and not gated:
                 # The second short press: the double tap, and nothing else for this press.
                 self._held[key] = _Held(_Kind.SWALLOW)
                 self._run(waiting.held, waiting.held.binding.double, "double tap")
                 return
+            # The first press was a single one after all; this press goes its own way.
             self._single(waiting.held, waiting.key[1])
         if self._capture is not None:
             listener, self._capture = self._capture, None
@@ -141,7 +147,7 @@ class Router:
             except Exception:
                 log.exception("Reporting the captured key failed")
             return
-        if self._gated():
+        if gated:
             self._held[key] = _Held(_Kind.SWALLOW)
             return
         button = self.config.buttons.get(event.code)

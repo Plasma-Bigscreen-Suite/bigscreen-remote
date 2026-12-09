@@ -2,6 +2,8 @@
 the single tap of that button waits until it is known that no second press comes."""
 
 from bigscreen_remote.actions import CecSpec
+from bigscreen_remote.config import parse
+from tests.fakes import FakeStates
 from tests.unit.router_helpers import K, Rig, key
 
 BOTH = "[buttons.a]\nkey = 'KEY_F5'\nglobal = { tap = { cec = 'as' }, double = { cec = 'mute' } }"
@@ -134,3 +136,92 @@ def test_a_button_without_a_double_tap_is_as_quick_as_before():
     rig = Rig("[buttons.a]\nkey = 'KEY_F5'\nglobal = { tap = { cec = 'as' } }")
     rig.press("KEY_F5")
     assert rig.ran == [AS]
+
+
+def test_the_second_press_keeps_the_binding_of_the_first_even_if_the_app_changed():
+    """Decided at the first press: a focus change between the two presses changes nothing."""
+    rig = Rig(
+        "[buttons.a]\nkey = 'KEY_F5'\n"
+        "apps.'org.kde.dolphin' = { tap = { cec = 'as' }, double = { cec = 'mute' } }\n"
+        "default = { tap = { cec = 'volup' } }\n"
+    )
+    rig.apps.active_app = "org.kde.dolphin"
+    tap(rig)
+    rig.apps.active_app = "kodi"
+    tap(rig)
+    rig.clock.advance(1)
+    assert rig.ran == [MUTE]
+    # And a single tap that waited runs the first press's tap, not the new app's.
+    rig.apps.active_app = "org.kde.dolphin"
+    tap(rig)
+    rig.apps.active_app = "kodi"
+    rig.clock.advance(1)
+    assert rig.ran == [MUTE, AS]
+
+
+def test_a_double_tap_in_a_when_entry():
+    states = FakeStates(glance="idle")
+    rig = Rig(
+        "[state.glance]\nservice = 'org.bigscreen.Glance'\npath = '/org/bigscreen/Glance'\n"
+        "interface = 'org.bigscreen.Glance'\nproperty = 'State'\n"
+        "[buttons.a]\nkey = 'KEY_F5'\n"
+        "when = [{ state = 'glance', equals = 'idle', tap = { cec = 'as' }, double = { cec = 'mute' } }]\n"
+        "global = { tap = { cec = 'volup' } }\n",
+        states,
+    )
+    tap(rig)
+    states.values["glance"] = "passive"  # the second press still belongs to the first one's entry
+    tap(rig)
+    rig.clock.advance(1)
+    assert rig.ran == [MUTE]
+    tap(rig)
+    assert rig.ran == [MUTE, VOLUP]  # outside the entry: no double tap, so no wait
+
+
+def test_a_second_press_while_the_tv_is_being_woken_is_swallowed_after_the_first_runs():
+    rig = Rig(BOTH)
+    tap(rig)
+    rig.tv.gate_result = True
+    tap(rig)
+    rig.clock.advance(1)
+    assert rig.ran == [AS]
+    assert rig.sink.events == []
+    assert rig.clock.pending == 0
+
+
+def test_the_wake_rule_is_asked_for_the_second_press_too():
+    rig = Rig(BOTH)
+    tap(rig)
+    calls = rig.tv.gate_calls
+    rig.press("KEY_F5")
+    assert rig.tv.gate_calls == calls + 1
+    assert rig.ran == [MUTE]
+
+
+def test_a_second_press_that_is_being_captured_is_captured_and_the_first_is_a_single_tap():
+    rig = Rig(BOTH)
+    names = []
+    tap(rig)
+    rig.router.capture(names.append)
+    tap(rig)
+    rig.clock.advance(1)
+    assert names == ["KEY_F5"]
+    assert rig.ran == [AS]
+
+
+def test_a_tap_waiting_while_the_config_changes_is_forgotten_and_the_new_config_applies():
+    rig = Rig(BOTH)
+    tap(rig)
+    rig.router.set_config(parse("[buttons.a]\nkey = 'KEY_F5'\nglobal = { tap = { cec = 'volup' } }"))
+    rig.press("KEY_F5")
+    rig.clock.advance(1)
+    assert rig.ran == [VOLUP]
+
+
+def test_a_released_key_of_another_button_does_not_end_the_wait():
+    rig = Rig(OTHER)
+    rig.press("KEY_F6")
+    tap(rig)
+    rig.release("KEY_F6")  # let go after the first tap of a: no second press of anything
+    rig.press("KEY_F5")
+    assert rig.ran == [VOLUP, MUTE]
