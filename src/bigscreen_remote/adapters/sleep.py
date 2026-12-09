@@ -4,6 +4,7 @@ A "delay" inhibitor holds the suspend back for a moment, long enough to tell the
 standby while the CEC adapter still has power."""
 
 import asyncio
+import contextlib
 import logging
 import os
 from collections.abc import Awaitable, Callable
@@ -60,9 +61,16 @@ class SleepWatcher:
             return
         bus.add_message_handler(on_message)
         await self._inhibit(bus)
+        recovery: asyncio.Task | None = None
         try:
             while True:
-                if await events.get():
+                going_to_sleep = await events.get()
+                if recovery is not None:
+                    recovery.cancel()
+                    with contextlib.suppress(asyncio.CancelledError):
+                        await recovery
+                    recovery = None
+                if going_to_sleep:
                     try:
                         await asyncio.wait_for(self.before(), self.before_timeout_s)
                     except TimeoutError:
@@ -72,13 +80,21 @@ class SleepWatcher:
                     finally:
                         self._release()
                 else:
-                    try:
-                        await self.after()
-                    except Exception:
-                        log.exception("Recovering after resume failed")
+                    # Protect the next suspend before starting potentially slow CEC recovery.
                     await self._inhibit(bus)
+                    recovery = asyncio.create_task(self._recover())
         finally:
             self._release()
+            if recovery is not None:
+                recovery.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await recovery
+
+    async def _recover(self) -> None:
+        try:
+            await self.after()
+        except Exception:
+            log.exception("Recovering after resume failed")
 
     async def _inhibit(self, bus) -> None:
         self._release()
