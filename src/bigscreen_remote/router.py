@@ -11,7 +11,15 @@ open, and for the short press of a button that only has a hold action.
 A button with a hold action runs, in order: `press` as it goes down; then either `tap` when it is
 let go before `hold_ms`, or `hold` at `hold_ms` and `release` when it is let go. `release` runs
 exactly once after `hold`, also when the key is let go of by `release_all` (a new config, or the
-daemon stopping) or its release was lost (pressed again with none in between)."""
+daemon stopping) or its release was lost (pressed again with none in between).
+
+A button with a double-tap action waits `double_ms` after a short press before it does what a
+single tap does. A second press of the same key within that time runs `double` instead, at once
+and alone: neither the tap, nor `press`, nor a hold belongs to that second press. Any other key
+pressed meanwhile ends the wait, and the single tap runs first. So does a second press that the
+wake rule swallows or that the settings app is waiting to learn. What the second press does is
+decided by the first: a change of focused app or state in between changes nothing. A button
+without a double-tap action waits for nothing."""
 
 import logging
 from collections.abc import Callable
@@ -45,6 +53,15 @@ class _Held:
     hold_fired: bool = False
 
 
+@dataclass
+class _Waiting:
+    """A short press that may still become a double tap."""
+
+    key: tuple[str, int]
+    held: _Held
+    timer: Handle
+
+
 class Router:
     def __init__(
         self,
@@ -65,6 +82,7 @@ class Router:
         self.clock = clock
         self.states = states
         self._held: dict[tuple[str, int], _Held] = {}
+        self._waiting: _Waiting | None = None
         self._capture: Callable[[str], None] | None = None
 
     def handle(self, event: InputEvent) -> None:
@@ -80,7 +98,10 @@ class Router:
     def release_all(self) -> None:
         """Let go of everything: release forwarded keys, stop timers, finish holds, and ignore the
         rest of each key that is still physically down, so its real release is not sent a second
-        time."""
+        time. A short press still waiting to see whether it is a double tap is forgotten."""
+        waiting, self._waiting = self._waiting, None
+        if waiting is not None:
+            waiting.timer.cancel()
         for (device, code), held in self._held.items():
             self._cancel(held)
             self._let_go(held)
@@ -105,6 +126,19 @@ class Router:
         if key in self._held:  # pressed again with no release in between
             self._cancel(self._held[key])
             self._let_go(self._held[key])
+        # The wake rule is asked for every press, the second of a double tap too; a key the
+        # settings app is waiting for is not asked about, as before.
+        gated = self._capture is None and self._gated()
+        waiting, self._waiting = self._waiting, None
+        if waiting is not None:
+            waiting.timer.cancel()
+            if waiting.key == key and self._capture is None and not gated:
+                # The second short press: the double tap, and nothing else for this press.
+                self._held[key] = _Held(_Kind.SWALLOW)
+                self._run(waiting.held, waiting.held.binding.double, "double tap")
+                return
+            # The first press was a single one after all; this press goes its own way.
+            self._single(waiting.held, waiting.key[1])
         if self._capture is not None:
             listener, self._capture = self._capture, None
             self._held[key] = _Held(_Kind.SWALLOW)
@@ -113,7 +147,7 @@ class Router:
             except Exception:
                 log.exception("Reporting the captured key failed")
             return
-        if self._gated():
+        if gated:
             self._held[key] = _Held(_Kind.SWALLOW)
             return
         button = self.config.buttons.get(event.code)
@@ -131,7 +165,7 @@ class Router:
         if binding.hold:
             self._run(held, binding.press, "down")
             held.timer = self.clock.call_later(self.config.timing.hold_ms / 1000, lambda: self._hold(held))
-        else:
+        elif not binding.double:
             self._run(held, binding.tap, "press")
 
     def _repeat(self, event: InputEvent) -> None:
@@ -147,12 +181,27 @@ class Router:
             self._write(event)
             return
         self._cancel(held)
-        if held.kind is _Kind.BUTTON and held.binding.hold and not held.hold_fired:
-            if held.binding.tap:
-                self._run(held, held.binding.tap, "press")
-            else:
-                self._normal_tap(event.code)
+        if held.kind is _Kind.BUTTON and not held.hold_fired:
+            if held.binding.double:
+                key = (event.device, event.code)
+                timer = self.clock.call_later(self.config.timing.double_ms / 1000, self._no_second_press)
+                self._waiting = _Waiting(key, held, timer)
+            elif held.binding.hold:
+                self._single(held, event.code)
         self._let_go(held)
+
+    def _no_second_press(self) -> None:
+        waiting, self._waiting = self._waiting, None
+        if waiting is not None:
+            self._single(waiting.held, waiting.key[1])
+
+    def _single(self, held: _Held, code: int) -> None:
+        """What one short press does, once it is known to be one: the tap action, or the key as
+        it would be with no button on it."""
+        if held.binding.tap:
+            self._run(held, held.binding.tap, "press")
+        else:
+            self._normal_tap(code)
 
     def _state(self, name: str) -> str | None:
         """The value of a state a `when` condition tests; None, which matches nothing, if it

@@ -63,6 +63,8 @@ Window {
         const parts = [];
         if (scope.tap)
             parts.push("Press: " + scope.tap.label);
+        if (scope.double)
+            parts.push("Press twice: " + scope.double.label);
         if (scope.hold)
             parts.push("Hold: " + scope.hold.label);
         if (scope.release)
@@ -199,7 +201,7 @@ Window {
 
             entries: {
                 const rows = [];
-                const scopes = button ? button.scopes : [{ scope: "global", title: "In every app", tap: null, hold: null, press: null, release: null }];
+                const scopes = button ? button.scopes : [{ scope: "global", title: "In every app", tap: null, hold: null, press: null, release: null, double: null }];
                 const perApp = button && button.mode === "apps";
                 for (const scope of scopes) {
                     rows.push({
@@ -208,6 +210,12 @@ Window {
                         detail: scope.tap && !navigation ? scope.tap.label : window.normal(volumeKey),
                         enabled: !navigation,
                         run: () => page.pick(scope.scope, "tap", scope.tap)
+                    });
+                    rows.push({
+                        title: "Press twice",
+                        detail: scope.double ? scope.double.label : "Nothing extra",
+                        enabled: !navigation,
+                        run: () => page.pick(scope.scope, "double", scope.double)
                     });
                     rows.push({
                         title: "Hold",
@@ -297,8 +305,8 @@ Window {
             property var current: null
             property var returnTo: null
 
-            readonly property var titles: ({ tap: "When pressed", hold: "When held", press: "As it goes down", release: "When let go after a hold" })
-            readonly property var nothing: ({ tap: "Pressing does nothing of its own", hold: "Holding does nothing of its own", press: "Nothing runs as it goes down", release: "Nothing runs when it is let go" })
+            readonly property var titles: ({ tap: "When pressed", hold: "When held", press: "As it goes down", release: "When let go after a hold", double: "When pressed twice" })
+            readonly property var nothing: ({ tap: "Pressing does nothing of its own", hold: "Holding does nothing of its own", press: "Nothing runs as it goes down", release: "Nothing runs when it is let go", double: "Pressing twice does nothing of its own" })
 
             title: titles[slot]
             // Start on the action that is chosen now.
@@ -609,6 +617,7 @@ Window {
 
             entries: [
                 { section: "Every button", title: "Hold", note: window.seconds(timing.hold_ms), detail: "How long a button is kept down before it counts as held", run: () => page.pick("hold_ms", "Hold", page.range(300, 1500, 100)) },
+                { title: "Press twice", note: window.seconds(timing.double_ms), detail: "How soon the second press has to come. A button with a press-twice action waits this long before a single press counts", run: () => page.pick("double_ms", "Press twice", page.range(200, 600, 50)) },
                 { section: "Volume", title: "Wait before repeating", note: window.seconds(timing.ramp_delay_ms), detail: "How long a volume button is held before the volume keeps moving", run: () => page.pick("ramp_delay_ms", "Wait before repeating", page.range(200, 1000, 100)) },
                 { title: "Repeat every", note: window.seconds(timing.ramp_period_ms), detail: "Longer is slower, and stops sooner after you let go", run: () => page.pick("ramp_period_ms", "Repeat every", page.range(100, 800, 50)) }
             ]
@@ -634,12 +643,12 @@ Window {
         }
     }
 
-    // For checking the app without a person at the TV: --page lights|timing|about|button:NAME|action:NAME|add, --shot FILE.
+    // For checking the app without a person at the TV: --page lights|timing|about|button:NAME|action:NAME[:SLOT]|add, --shot FILE.
     Timer {
         interval: 700
         running: window.startPage !== ""
         onTriggered: {
-            const [kind, name] = window.startPage.split(":");
+            const [kind, name, slot] = window.startPage.split(":");
             if (kind === "lights")
                 window.open(lightsPage);
             else if (kind === "timing")
@@ -649,7 +658,7 @@ Window {
             else if (kind === "button")
                 window.openButton(name, "");
             else if (kind === "action")
-                window.open(actionPage, { button: name, scope: "global", slot: "tap", current: backend.button(name).scopes[0].tap });
+                window.open(actionPage, { button: name, scope: "global", slot: slot || "tap", current: backend.button(name).scopes[0][slot || "tap"] });
             else if (kind === "add")
                 window.open(capturePage);
         }

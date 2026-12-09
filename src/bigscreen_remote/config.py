@@ -47,6 +47,8 @@ class Timing:
     hold_ms: int = 600
     ramp_delay_ms: int = 400
     ramp_period_ms: int = 300
+    # How long after a short press a second one still makes a double tap.
+    double_ms: int = 300
 
 
 @dataclass(frozen=True)
@@ -84,13 +86,16 @@ class SleepConfig:
 @dataclass(frozen=True)
 class Binding:
     """What a button does. `press` runs as it goes down, before it is known whether it is a tap or a
-    hold; `release` runs as it is let go after `hold` ran (never after a tap). Both need `hold`."""
+    hold; `release` runs as it is let go after `hold` ran (never after a tap). Both need `hold`.
+    `double` runs at the second of two short presses within `double_ms`; the button's single tap
+    then waits that long to be sure no second press comes."""
 
     tap: tuple[Any, ...] = ()
     hold: tuple[Any, ...] = ()
     repeat: bool = False
     press: tuple[Any, ...] = ()
     release: tuple[Any, ...] = ()
+    double: tuple[Any, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -288,19 +293,19 @@ def _binding(table: Any, path: str, errors: list[str]) -> Binding | None:
         return None
     slots = {
         slot: _actions(section.raw(slot), f"{path}.{slot}", errors) if slot in section.table else ()
-        for slot in ("tap", "hold", "press", "release")
+        for slot in ("tap", "hold", "press", "release", "double")
     }
     repeat = section.get("repeat", _boolean, False)
     section.finish()
     if len(errors) == before:
-        if not slots["tap"] and not slots["hold"]:
-            errors.append(f"{path}: needs tap or hold")
-        elif repeat and slots["hold"]:
+        if not slots["tap"] and not slots["hold"] and not slots["double"]:
+            errors.append(f"{path}: needs tap, hold or double")
+        elif repeat and (slots["hold"] or slots["double"] or not slots["tap"]):
             errors.append(f"{path}.repeat: only allowed with tap alone")
         for slot in ("press", "release"):
             if slots[slot] and not slots["hold"]:
                 errors.append(f"{path}.{slot}: only allowed with hold")
-    return Binding(slots["tap"], slots["hold"], repeat, slots["press"], slots["release"])
+    return Binding(slots["tap"], slots["hold"], repeat, slots["press"], slots["release"], slots["double"])
 
 
 _CONDITION_KEYS = ("state", "equals", "in")
@@ -459,6 +464,7 @@ def parse(text: str) -> Config:
         s.get("hold_ms", _positive_int, 600),
         s.get("ramp_delay_ms", _positive_int, 400),
         s.get("ramp_period_ms", _positive_int, 300),
+        s.get("double_ms", _positive_int, 300),
     )
     s.finish()
 

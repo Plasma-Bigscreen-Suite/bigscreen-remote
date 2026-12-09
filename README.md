@@ -127,6 +127,7 @@ bigscreen-remote check-config
 | --- | --- | --- |
 | `device.vendor`, `device.product` | `0x1915`, `0x1025` | USB ID of the remote's receiver (`lsusb`) |
 | `timing.hold_ms` | `600` | A button held this long runs its `hold` action |
+| `timing.double_ms` | `300` | A second short press within this long makes a double tap (`double`) |
 | `timing.ramp_delay_ms` | `400` | Volume held: wait before repeating |
 | `timing.ramp_period_ms` | `300` | Volume held: time between steps |
 | `cec.client` | `"cec-client"` | Program or full path |
@@ -213,6 +214,25 @@ So a short press runs `press` then `tap`, and a long one `press`, `hold` and `re
 order. Auto-repeat from the remote while it is held runs nothing more. Two buttons held at once
 each keep their own order. If the daemon lets go of everything (a new config, or it stops) while a
 hold is running, `release` runs then, once. `press` or `release` without `hold` is refused.
+
+**Pressing twice.** `double` runs at the second of two short presses of the same button within
+`timing.double_ms` (300 ms), and it runs alone: the single press does not also happen, and the
+second press runs no `press`, `tap` or `hold`. A button that has a `double` waits `double_ms`
+after a short press before it does what a single press does (its `tap`, or the key as normal when
+it has none); pressing another button meanwhile ends the wait at once. Buttons without `double`
+wait for nothing. `repeat` cannot be combined with it, and the settings app does not offer it on
+the buttons that move around the screen (arrows, OK, Back), whose single press must stay instant.
+
+```toml
+# One press talks to the assistant, two open Glance's quick menu.
+[buttons.voicecommand.global]
+tap = { dbus = { service = "org.bigscreen.Assist", path = "/org/bigscreen/Assist", interface = "org.bigscreen.Assist", method = "Execute", args = ['{"id": "{id}", "command": "toggle", "source": "remote"}'] } }
+double = { dbus = { service = "org.bigscreen.Glance", path = "/org/bigscreen/Glance", interface = "org.bigscreen.Glance", method = "Execute", args = ['{"id": "{id}", "command": "open", "experience": "tv-controls"}'] } }
+```
+
+In Remote Settings: Buttons → the button → **Press twice** → Overlays → **Open Glance quick
+menu**. The call goes to Glance's own `Execute` on the session bus; D-Bus starts Glance for it
+when Glance is not running.
 
 A `dbus` call in `release` is quiet: it does not start a service that is not running, and a
 failure is an ordinary line in the log, not a warning. Letting go of the button should not wake

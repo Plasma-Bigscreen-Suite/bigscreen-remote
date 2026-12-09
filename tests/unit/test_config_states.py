@@ -143,7 +143,7 @@ def test_a_dbus_action_in_a_when_entry():
             "when = [{ state = 'glance', in = ['x', 2], tap = { cec = 'as' } }]",
             ["buttons.star.when[0].in: must be a list of at least one text value"],
         ),
-        ("when = [{ state = 'glance', equals = 'x' }]", ["buttons.star.when[0]: needs tap or hold"]),
+        ("when = [{ state = 'glance', equals = 'x' }]", ["buttons.star.when[0]: needs tap, hold or double"]),
         (
             "when = [{ state = 'glance', equals = 'x', tap = { cec = 'as' }, else = true }]",
             ["buttons.star.when[0].else: unknown setting"],
@@ -153,7 +153,7 @@ def test_a_dbus_action_in_a_when_entry():
             "{ state = 'tv', equals = 'x' }]",
             [
                 "buttons.star.when[1].state: there is no [state.tv] table",
-                "buttons.star.when[1]: needs tap or hold",
+                "buttons.star.when[1]: needs tap, hold or double",
             ],
         ),
         (
