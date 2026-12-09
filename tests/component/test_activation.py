@@ -1,10 +1,12 @@
-"""The quick menu on a double tap, against a private bus that can start a stand-in Glance.
+"""The quick menu on a double tap, and the overlay actions, against a private bus that can start a
+stand-in Glance.
 
 Unlike tests/component/test_real_bus.py, this bus knows one service file: org.bigscreen.Glance,
 whose program is tests/fixtures/glance_stub.py. It lives in a temporary folder of its own, so
 nothing on the machine is reached or started. Skipped where there is no dbus-daemon; in CI that
 is a failure instead."""
 
+import asyncio
 import json
 import os
 import shutil
@@ -17,13 +19,16 @@ from pathlib import Path
 import pytest
 from dbus_next import Message
 from dbus_next.aio import MessageBus
+from dbus_next.service import PropertyAccess, ServiceInterface, dbus_property, method
 
 from bigscreen_remote import keycodes, presets
 from bigscreen_remote.actions import ActionRunner
 from bigscreen_remote.adapters.bus_calls import SessionCalls
+from bigscreen_remote.adapters.states import BusStates
 from bigscreen_remote.config import parse
 from bigscreen_remote.ports import InputEvent
 from bigscreen_remote.router import Router
+from bigscreen_remote.settings import GLANCE_STATE, overlay_action
 from bigscreen_remote.tomlwriter import dumps
 from tests.fakes import FakeApps, FakeClock, FakeRunner, FakeSink, FakeTv
 
@@ -169,3 +174,178 @@ async def test_a_call_made_as_the_button_is_let_go_does_not_start_glance(private
     assert requests(record) == []
     assert not await glance_running(bus)
     bus.disconnect()
+
+
+# The overlay actions: a press while Glance shows a passive overlay calls Glance once; at any other
+# time the button does what it always did. Here Glance is a stand-in on the same private bus, with
+# the `State` property the remote's `when` list reads.
+
+
+class OverlayGlance(ServiceInterface):
+    """Glance as the remote sees it: `Execute`, and `State` with its PropertiesChanged."""
+
+    def __init__(self, state: str = "idle") -> None:
+        super().__init__(GLANCE)
+        self.state = state
+        self.requests: list[dict] = []
+
+    @method()
+    def Execute(self, request: "s") -> "s":  # noqa: F821
+        self.requests.append(json.loads(request))
+        return json.dumps({"id": self.requests[-1]["id"], "ok": True, "result": {}})
+
+    @dbus_property(access=PropertyAccess.READ)
+    def State(self) -> "s":  # noqa: F821
+        return self.state
+
+    def show(self, state: str) -> None:
+        self.state = state
+        self.emit_properties_changed({"State": state})
+
+
+class OlderGlance(ServiceInterface):
+    """A Glance with `Execute` and no `State`."""
+
+    def __init__(self) -> None:
+        super().__init__(GLANCE)
+        self.requests: list[str] = []
+
+    @method()
+    def Execute(self, request: "s") -> "s":  # noqa: F821
+        self.requests.append(request)
+        return json.dumps({"id": json.loads(request)["id"], "ok": True, "result": {}})
+
+
+async def serve_glance(address, interface):
+    bus = await MessageBus(bus_address=address).connect()
+    bus.export("/org/bigscreen/Glance", interface)
+    await bus.request_name(GLANCE)
+    return bus
+
+
+async def overlay_rig(address, slot):
+    """The lights button, as the settings app leaves it after "Dismiss the overlay" on `slot`."""
+    bus = await MessageBus(bus_address=address).connect()
+    calls = SessionCalls()
+    calls.attach(bus)
+    commands = FakeRunner()
+    runner = ActionRunner(sink=FakeSink(), tv=FakeTv(), commands=commands, bus=calls)
+    entry = {"state": "glance", "equals": "passive", "inherit": True, slot: overlay_action("dismiss")}
+    button = {
+        "key": "KEY_COMPOSE",
+        "global": {"tap": {"command": ["lights", "cycle"]}, "hold": {"command": ["lights", "off"]}},
+        "when": [entry],
+    }
+    config = parse(dumps({"state": {"glance": GLANCE_STATE}, "buttons": {"lights": button}}, inline_depth=4))
+    states = BusStates(config.states)
+    states.watch(bus)
+    clock = FakeClock()
+    router = Router(
+        config, sink=FakeSink(), tv=FakeTv(), apps=FakeApps(), actions=runner, clock=clock, states=states
+    )
+    return bus, calls, states, router, clock, commands
+
+
+def lights(router, *values):
+    for value in values:
+        router.handle(InputEvent("kbd", keycodes.EV_KEY, keycodes.code("KEY_COMPOSE"), value))
+
+
+async def until(condition, timeout_s=5.0):
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + timeout_s
+    while not condition():
+        assert loop.time() < deadline, "timed out"
+        await asyncio.sleep(0.01)
+
+
+async def test_a_double_tap_while_an_overlay_shows_dismisses_it_once(private_bus):
+    address, record = private_bus
+    glance = OverlayGlance("passive")
+    glance_bus = await serve_glance(address, glance)
+    bus, calls, states, router, clock, commands = await overlay_rig(address, "double")
+    await until(lambda: states.value("glance") == "passive")
+    lights(router, 1, 0)
+    clock.advance(0.1)
+    lights(router, 1, 0)
+    clock.advance(1)
+    await calls.wait()
+    (request,) = glance.requests
+    assert request["command"] == "dismiss" and set(request) == {"id", "command"}
+    assert commands.started == [], "the button's own tap did not run as well"
+    # Glance says the overlay is gone: the same button cycles the lights again, at once.
+    glance.show("idle")
+    await until(lambda: states.value("glance") == "idle")
+    lights(router, 1, 0)
+    await calls.wait()
+    assert [argv for argv, _, _ in commands.started] == [("lights", "cycle")]
+    assert len(glance.requests) == 1
+    assert requests(record) == [], "the stand-in that D-Bus would start was never needed"
+    await states.close()
+    bus.disconnect()
+    glance_bus.disconnect()
+
+
+async def test_with_an_overlay_the_other_gestures_stay_the_buttons_own(private_bus):
+    address, _ = private_bus
+    glance = OverlayGlance("passive")
+    glance_bus = await serve_glance(address, glance)
+    bus, calls, states, router, clock, commands = await overlay_rig(address, "tap")
+    await until(lambda: states.value("glance") == "passive")
+    lights(router, 1)
+    clock.advance(0.6)
+    lights(router, 0)
+    await calls.wait()
+    assert [argv for argv, _, _ in commands.started] == [("lights", "off")]
+    assert glance.requests == []
+    lights(router, 1, 0)
+    await calls.wait()
+    assert [request["command"] for request in glance.requests] == ["dismiss"]
+    await states.close()
+    bus.disconnect()
+    glance_bus.disconnect()
+
+
+@pytest.mark.parametrize("shown", ["idle", "interactive", "fullscreen"])
+async def test_without_a_passive_overlay_the_button_does_its_normal_action(private_bus, shown):
+    address, _ = private_bus
+    glance = OverlayGlance(shown)
+    glance_bus = await serve_glance(address, glance)
+    bus, calls, states, router, _, commands = await overlay_rig(address, "tap")
+    await until(lambda: states.value("glance") == shown)
+    lights(router, 1, 0)
+    await calls.wait()
+    assert [argv for argv, _, _ in commands.started] == [("lights", "cycle")]
+    assert glance.requests == []
+    await states.close()
+    bus.disconnect()
+    glance_bus.disconnect()
+
+
+async def test_with_no_glance_running_the_press_is_normal_and_starts_nothing(private_bus):
+    address, record = private_bus
+    bus, calls, states, router, _, commands = await overlay_rig(address, "tap")
+    await states.wait()
+    lights(router, 1, 0)
+    await calls.wait()
+    assert [argv for argv, _, _ in commands.started] == [("lights", "cycle")]
+    assert not await glance_running(bus), "reading the state never starts Glance"
+    assert requests(record) == []
+    await states.close()
+    bus.disconnect()
+
+
+async def test_an_older_glance_without_state_leaves_the_button_as_it_was(private_bus):
+    address, _ = private_bus
+    glance = OlderGlance()
+    glance_bus = await serve_glance(address, glance)
+    bus, calls, states, router, _, commands = await overlay_rig(address, "tap")
+    await states.wait()
+    assert states.value("glance") is None
+    lights(router, 1, 0)
+    await calls.wait()
+    assert [argv for argv, _, _ in commands.started] == [("lights", "cycle")]
+    assert glance.requests == []
+    await states.close()
+    bus.disconnect()
+    glance_bus.disconnect()
