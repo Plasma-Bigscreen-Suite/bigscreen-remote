@@ -142,6 +142,12 @@ when = [
 
 It refuses, and says why, when `[state.glance]` in the file reads another property, and when the
 button already has an entry written by hand for a passive overlay (change that one in the file).
+On Back it goes after the entries of "Back closes the assistant" (see "Back", below).
+
+A `when` entry is either an action (`tap`, `hold`, `double`, `inherit` ...) or `normal = true`,
+never both: `normal = true` with any of `tap`, `hold`, `double`, `repeat`, `press`, `release` or
+`inherit` is rejected with that message. Both kinds can be on one button, the first that holds
+wins.
 
 Add your own ready-made actions in `~/.config/bigscreen-remote/presets.toml`:
 
@@ -459,7 +465,12 @@ when = [
   removes exactly these entries, and the two state tables unless another button tests them.
 - The switch refuses, and says why, rather than guess: when `[state.glance]` or
   `[state.assist_presented]` in the file is some other property, when Back already has its own
-  entry for one of these states, or when the entries were changed by hand.
+  entry for one of these states, or when the entries were changed by hand. The entry of the
+  overlay actions is not such an entry: Back with Hold → "Dismiss the overlay" and this switch go
+  together, in either order. The three rows come first, so with the assistant on screen, or on
+  the home screen with an app to go back to, a press of Back (held or not) does that row's one
+  thing; with only a small overlay on screen, holding Back dismisses it and a short Back is Back.
+  Switching the routing off keeps the overlay action and `[state.glance]`.
 - A missing Glance or Assist, or one too old to have `Presented`, is a state that is not known:
   the row does not apply and Back is as before. Reading a state never starts its service; Assist's
   `back` command can (D-Bus activation), as any `dbus` action can.

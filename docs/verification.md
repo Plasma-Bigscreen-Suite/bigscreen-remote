@@ -201,3 +201,14 @@ its own, such as the lights button (press: next mode, hold: off).
 9. Each of steps 1 to 7 → **As normal** takes it off again; `config.toml` then has no
    `inherit = true` entry left, and `[state.glance]` stays.
 
+### Back with both: the overlay action and "Back closes the assistant"
+
+Done without hardware: `tests/unit/test_combined_when.py` (the settings app in either order, and
+the router on what they write). On the TV, after steps 7 above and the Back section's setup:
+
+1. `config.toml` has Back's three routing entries first and the overlay entry after them.
+2. Camera up, assistant not on screen, an app in front: hold Back, the camera goes; a short Back
+   reaches the app.
+3. Camera up and the assistant's answer on screen: Back (short or held) does the assistant's back
+   only; the camera stays.
+4. Switch "Back closes the assistant" off: holding Back with the camera up still dismisses it.
