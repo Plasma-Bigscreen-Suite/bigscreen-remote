@@ -325,7 +325,7 @@ def test_all_errors_are_reported_together():   # 3 distinct mistakes -> len(erro
     ("[buttons.a]\n", "buttons.a.key: is required"),
     ("[buttons.a]\nkey='KEY_NOPE'\nglobal={tap={cec='as'}}", "buttons.a.key: unknown key 'KEY_NOPE'"),
     ("[buttons.a]\nkey='KEY_F5'", "buttons.a: needs a global binding or per-app bindings"),
-    ("[buttons.a]\nkey='KEY_F5'\nglobal={}", "buttons.a.global: needs tap or hold"),
+    ("[buttons.a]\nkey='KEY_F5'\nglobal={}", "buttons.a.global: needs tap, hold or double"),
     ("[buttons.a]\nkey='KEY_F5'\nglobal={hold={cec='as'},repeat=true}", "buttons.a.global.repeat: only allowed with tap alone"),
     ("[buttons.a]\nkey='KEY_VOLUMEUP'\nglobal={tap={cec='as'}}", "buttons.a.key: KEY_VOLUMEUP is a volume key"),
     ("[cec.navigation]\nkeys = { warp = 'KEY_UP' }", "cec.navigation.keys.warp: unknown CEC button"),

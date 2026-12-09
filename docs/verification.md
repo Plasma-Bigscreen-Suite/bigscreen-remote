@@ -88,7 +88,7 @@ Before starting: Remote Settings, About, shows a version newer than 0.4.1, and
    Glance again, show an overlay, press: as in step 4, without restarting `bigscreen-remote`.
 8. Hold the button down while a passive overlay disappears by itself, then let go: nothing is
    sent to the app underneath (the press was decided when the button went down).
-9. In Remote Settings, give a button "Assistant: listen", then "Open TV controls", "Screensaver:
+9. In Remote Settings, give a button "Assistant: listen", then "Open Glance quick menu", "Screensaver:
    start": each does it. With the component not installed, the press does nothing and the log
    has one line, `... refused: org.freedesktop.DBus.Error.ServiceUnknown`. With it installed but
    stopped, the press starts it (D-Bus activation); a `when` entry never does.

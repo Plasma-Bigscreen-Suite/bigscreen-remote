@@ -34,12 +34,12 @@ NAVIGATION_KEYS = frozenset(
         "KEY_ESC",
     }
 )
-SLOTS = ("tap", "hold", "press", "release")
+SLOTS = ("tap", "hold", "press", "release", "double")
 # These two belong to a hold: they run as the button goes down and as it is let go after a hold.
 WITH_HOLD = ("press", "release")
 LIGHTS_DEFAULTS: dict[str, Any] = {"hyperhdr": "", "ledfx": "", "wled": [], "switch_gap_s": 0.15}
 _VOLUME = (("up", "Volume up"), ("down", "Volume down"), ("mute", "Mute"))
-TIMINGS = ("hold_ms", "ramp_delay_ms", "ramp_period_ms")
+TIMINGS = ("hold_ms", "ramp_delay_ms", "ramp_period_ms", "double_ms")
 _AS_NORMAL = {"label": "Works as normal", "preset": "", "value": "", "custom": "", "text": ""}
 
 
@@ -237,7 +237,7 @@ class Settings:
         if not name.strip():
             raise _Refused("button: give the button a name")
         if slot not in SLOTS:
-            raise _Refused('slot: must be "tap", "hold", "press" or "release"')
+            raise _Refused('slot: must be "tap", "hold", "press", "release" or "double"')
         app = scope.removeprefix("app:")
         if scope not in ("global", "default") and (not scope.startswith("app:") or not app.strip()):
             raise _Refused('scope: must be "global", "default" or "app:" and an app ID')
@@ -257,6 +257,9 @@ class Settings:
             raise _Refused(f'"{name}" is different per app; switch it to "same in every app" first')
         if key in NAVIGATION_KEYS and slot == "tap":
             raise _Refused("the plain press of this button cannot be changed; set what holding it does")
+        if key in NAVIGATION_KEYS and slot == "double":
+            # Its single press would have to wait to see whether a second one comes.
+            raise _Refused("this button moves around the screen and cannot wait for a second press")
 
         if scope == "global":
             binding = table["global"] = _table(table.get("global"))
@@ -269,6 +272,8 @@ class Settings:
             binding.pop(slot, None)
         else:
             binding[slot] = action
+        if "double" in binding:
+            binding.pop("repeat", None)
         if "hold" in binding:
             binding.pop("repeat", None)
         elif action is not None and slot in WITH_HOLD:
@@ -447,7 +452,7 @@ def _tidy(buttons: dict[str, Any], name: str) -> None:
 
     def empty(binding: Any) -> bool:
         binding = _table(binding)
-        return "hold" not in binding and (navigation or "tap" not in binding)
+        return "hold" not in binding and "double" not in binding and (navigation or "tap" not in binding)
 
     if "global" in table:
         if empty(table["global"]):

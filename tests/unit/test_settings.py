@@ -86,6 +86,7 @@ def test_state_ends_with_the_volume_keys_as_buttons_not_yet_saved(rig):
             "hold": None,
             "press": None,
             "release": None,
+            "double": None,
         }
     ]
     lights = rig.button("lights")
@@ -118,7 +119,12 @@ def test_removing_a_volume_keys_actions_brings_back_the_plain_row(rig):
 
 def test_state_has_the_timing_with_defaults_filled_in(tmp_path):
     rig = Rig(tmp_path, "[timing]\nhold_ms = 900\n")
-    assert rig.settings.state()["timing"] == {"hold_ms": 900, "ramp_delay_ms": 400, "ramp_period_ms": 300}
+    assert rig.settings.state()["timing"] == {
+        "hold_ms": 900,
+        "ramp_delay_ms": 400,
+        "ramp_period_ms": 300,
+        "double_ms": 300,
+    }
     assert Rig(tmp_path, "timing = 3\n").settings.state()["timing"]["hold_ms"] == 600
 
 
@@ -587,3 +593,51 @@ def test_the_assistant_button_is_set_up_slot_by_slot(rig):
     assert rig.set("voice", "global", "hold", None) == ""
     assert list(rig.data()["buttons"]["voice"]["global"]) == ["tap"]
     assert rig.button("voice")["scopes"][0]["release"] is None
+
+
+QUICK_MENU = {"preset": "glance-tv-controls", "value": ""}
+
+
+def test_the_glance_quick_menu_goes_on_a_double_tap_of_the_assistant_button(rig):
+    assert rig.set("voice", "global", "tap", TOGGLE, key="KEY_VOICECOMMAND") == ""
+    assert rig.set("voice", "global", "double", QUICK_MENU) == ""
+    table = rig.data()["buttons"]["voice"]["global"]
+    assert list(table) == ["tap", "double"]
+    request = table["double"]["dbus"]
+    assert (request["service"], request["method"]) == ("org.bigscreen.Glance", "Execute")
+    assert '"command": "open", "experience": "tv-controls"' in request["args"][0]
+    shown = rig.button("voice")["scopes"][0]
+    assert shown["double"]["label"] == "Open Glance quick menu"
+    assert shown["tap"]["label"] == "Assistant: listen, or stop"
+    (button,) = [b for b in config.parse(rig.path.read_text()).buttons.values() if b.name == "voice"]
+    assert button.global_.tap and button.global_.double
+
+
+def test_a_double_tap_alone_keeps_the_button_and_drops_repeat(rig):
+    assert rig.set("menu", "global", "double", QUICK_MENU, key="KEY_F6") == ""
+    assert list(rig.data()["buttons"]["menu"]["global"]) == ["double"]
+    assert rig.button("menu")["scopes"][0]["tap"] is None
+    # Taking it away again removes the button: it does nothing of its own any more.
+    assert rig.set("menu", "global", "double", None) == ""
+    assert "menu" not in rig.data().get("buttons", {})
+
+
+def test_a_button_that_repeats_stops_repeating_when_it_gets_a_double_tap(rig):
+    rig.path.write_text(
+        "[buttons.skip]\nkey = 'KEY_F7'\nglobal = { tap = { keys = ['KEY_RIGHT'] }, repeat = true }\n"
+    )
+    assert rig.set("skip", "global", "double", QUICK_MENU) == ""
+    assert list(rig.data()["buttons"]["skip"]["global"]) == ["tap", "double"]
+    config.parse(rig.path.read_text())
+
+
+def test_a_navigation_button_cannot_wait_for_a_second_press(rig):
+    refusal = rig.set("ok", "global", "double", QUICK_MENU, key="KEY_ENTER")
+    assert refusal == "this button moves around the screen and cannot wait for a second press"
+
+
+def test_the_double_tap_time_is_a_timing(rig):
+    assert rig.settings.state()["timing"]["double_ms"] == 300
+    assert rig.apply(op="set_timing", name="double_ms", value=400) == ""
+    assert rig.settings.state()["timing"]["double_ms"] == 400
+    assert config.parse(rig.path.read_text()).timing.double_ms == 400

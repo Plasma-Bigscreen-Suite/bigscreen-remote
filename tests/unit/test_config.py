@@ -197,7 +197,7 @@ def test_all_errors_are_reported_together():
         ("[buttons.a]\n", "buttons.a.key: is required"),
         ("[buttons.a]\nkey='KEY_NOPE'\nglobal={tap={cec='as'}}", "buttons.a.key: unknown key 'KEY_NOPE'"),
         ("[buttons.a]\nkey='KEY_F5'", "buttons.a: needs a global binding or per-app bindings"),
-        ("[buttons.a]\nkey='KEY_F5'\nglobal={}", "buttons.a.global: needs tap or hold"),
+        ("[buttons.a]\nkey='KEY_F5'\nglobal={}", "buttons.a.global: needs tap, hold or double"),
         ("[buttons.a]\nkey='KEY_F5'\nglobal=5", "buttons.a.global: must be a table"),
         (
             "[buttons.a]\nkey='KEY_F5'\nglobal={tap={cec='as'},extra=1}",
@@ -212,7 +212,7 @@ def test_all_errors_are_reported_together():
             "[buttons.a]\nkey='KEY_F5'\nglobal={tap={cec='as'},repeat=1}",
             "buttons.a.global.repeat: must be true or false",
         ),
-        ("[buttons.a]\nkey='KEY_F5'\nglobal={tap=[]}", "buttons.a.global: needs tap or hold"),
+        ("[buttons.a]\nkey='KEY_F5'\nglobal={tap=[]}", "buttons.a.global: needs tap, hold or double"),
         (
             "[buttons.a]\nkey='KEY_F5'\nglobal={tap=[{cec='as'},{cec='x'}]}",
             "buttons.a.global.tap[1]: unknown CEC command",
@@ -350,3 +350,34 @@ def test_press_and_release_in_a_when_entry():
         "[state.s]\nservice='org.example.A'\npath='/a'\ninterface='org.example.A'\nproperty='State'\n"
         "[buttons.a]\nkey='KEY_F5'\nwhen=[{state='s', equals='idle', tap={cec='mute'}, release={cec='as'}}]"
     )
+
+
+def test_a_double_tap_is_a_gesture_of_its_own():
+    c = parse("[buttons.a]\nkey='KEY_F5'\nglobal={ tap={cec='as'}, double={cec='mute'} }")
+    binding = c.buttons[keycodes.code("KEY_F5")].binding_for(None)
+    assert (binding.tap, binding.double) == ((CecSpec("as"),), (CecSpec("mute"),))
+    assert c.timing.double_ms == 300
+    alone = parse("[timing]\ndouble_ms=450\n[buttons.a]\nkey='KEY_F5'\nglobal={ double={cec='mute'} }")
+    assert alone.buttons[keycodes.code("KEY_F5")].binding_for(None).tap == ()
+    assert alone.timing.double_ms == 450
+
+
+@pytest.mark.parametrize(
+    "text, message",
+    [
+        ("[timing]\ndouble_ms = 0", "timing.double_ms: must be greater than 0"),
+        (
+            "[buttons.a]\nkey='KEY_F5'\nglobal={ tap={cec='as'}, double={cec='mute'}, repeat=true }",
+            "buttons.a.global.repeat: only allowed with tap alone",
+        ),
+        (
+            "[buttons.a]\nkey='KEY_F5'\nglobal={ double={cec='mute'}, repeat=true }",
+            "buttons.a.global.repeat: only allowed with tap alone",
+        ),
+        ("[buttons.a]\nkey='KEY_F5'\nglobal={ double=[] }", "buttons.a.global: needs tap, hold or double"),
+    ],
+)
+def test_double_tap_validation(text, message):
+    with pytest.raises(ConfigError) as error:
+        parse(text)
+    assert message in error.value.errors
