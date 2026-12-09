@@ -571,7 +571,9 @@ def _back_problem(data: Mapping[str, Any]) -> str:
         return "Back's when list in config.toml is not a list; fix it there first"
     for entry in when:
         tested = entry.get("state") if isinstance(entry, Mapping) else None
-        if tested in back.TESTED and entry not in back.ENTRIES:
+        # The overlay actions' own entry (passive only) leaves the routing's entries alone: they
+        # come first, and it after them.
+        if tested in back.TESTED and entry not in back.ENTRIES and not _is_overlay_entry(entry):
             return f"Back already has its own entry for {tested} in config.toml; change it there"
     ours = [entry for entry in when if entry in back.ENTRIES]
     if ours and when[: len(back.ENTRIES)] != back.ENTRIES:
