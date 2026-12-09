@@ -641,3 +641,17 @@ def test_the_double_tap_time_is_a_timing(rig):
     assert rig.apply(op="set_timing", name="double_ms", value=400) == ""
     assert rig.settings.state()["timing"]["double_ms"] == 400
     assert config.parse(rig.path.read_text()).timing.double_ms == 400
+
+
+def test_a_new_button_given_only_the_quick_menu_as_its_double_tap_from_the_app(rig):
+    """The flow in the app: Buttons, the button, Press twice, Overlays, Open Glance quick menu."""
+    state = rig.settings.state()
+    (preset,) = [p for p in state["presets"] if p["id"] == QUICK_MENU["preset"]]
+    assert (preset["name"], preset["group"], preset["ask"]) == ("Open Glance quick menu", "Overlays", "")
+    assert rig.set("Quick menu", "global", "double", QUICK_MENU, key="KEY_F8") == ""
+    shown = rig.button("Quick menu")
+    assert shown["scopes"][0]["double"]["preset"] == "glance-tv-controls"
+    assert shown["scopes"][0]["tap"] is None  # a single press stays the key as normal
+    (button,) = [b for b in config.parse(rig.path.read_text()).buttons.values() if b.name == "Quick menu"]
+    (spec,) = button.global_.double
+    assert '"experience": "tv-controls"' in spec.args[0]
