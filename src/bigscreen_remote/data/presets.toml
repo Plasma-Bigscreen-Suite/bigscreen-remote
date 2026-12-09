@@ -159,6 +159,14 @@ name = "Assistant: cancel"
 group = "Assistant"
 action = { dbus = { service = "org.bigscreen.Assist", path = "/org/bigscreen/Assist", interface = "org.bigscreen.Assist", method = "Execute", args = ['{"id": "{id}", "command": "cancel"}'] } }
 
+# For Back while the assistant is on screen: it makes the answer small, or puts the assistant
+# away. Remote Settings sets it up with "Back closes the assistant" (README, "Back").
+[[preset]]
+id = "assist-back"
+name = "Assistant: back"
+group = "Assistant"
+action = { dbus = { service = "org.bigscreen.Assist", path = "/org/bigscreen/Assist", interface = "org.bigscreen.Assist", method = "Execute", args = ['{"id": "{id}", "command": "back"}'] } }
+
 [[preset]]
 id = "glance-expand"
 name = "Overlay: expand to full screen"
@@ -206,3 +214,11 @@ id = "nothing"
 name = "Do nothing"
 group = "Other"
 action = { nothing = true }
+
+# Brings back the app that was in front before the home screen. Only useful on Back while the
+# home screen is in front (README, "Back"); anywhere else there may be no such app.
+[[preset]]
+id = "focus-previous"
+name = "Go back to the previous app"
+group = "Other"
+action = { focus = "previous" }

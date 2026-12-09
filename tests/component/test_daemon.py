@@ -14,6 +14,7 @@ from bigscreen_remote import daemon as daemon_module
 from bigscreen_remote import keycodes
 from bigscreen_remote.adapters.dbus_api import NameTaken
 from bigscreen_remote.adapters.evdev_io import EvdevIO
+from bigscreen_remote.adapters.kwin import FOCUS_SCRIPT_NAME, focus_script_path
 from bigscreen_remote.cec.client import CecClient
 from bigscreen_remote.cec.frames import Frame
 from bigscreen_remote.cec.tv import Power
@@ -613,3 +614,47 @@ async def test_a_dbus_action_without_a_session_bus_is_logged(tmp_path, caplog):
             await tap(h, F5)
             await h.until(lambda: "D-Bus call of button info not made" in caplog.text)
             assert h.keys() == []
+
+
+def back_routing(key="KEY_F5"):
+    from bigscreen_remote import back
+    from bigscreen_remote.tomlwriter import dumps
+
+    return dumps(
+        {"state": back.STATES, "buttons": {"back": {"key": key, "when": back.ENTRIES}}}, inline_depth=4
+    )
+
+
+async def test_back_routing_end_to_end(tmp_path):
+    """Assist on screen: its back command. The home screen over an app: KWin brings it back.
+    A Glance card with the keyboard, or nothing at all: the key as normal."""
+    harness = Harness(tmp_path, back_routing())
+    assist = FakePeer(
+        harness.session, "org.bigscreen.Assist", "/org/bigscreen/Assist", unique=":1.60", Presented=True
+    )
+    assist.method("Execute")
+    glance_peer = FakePeer(harness.session, "org.bigscreen.Glance", "/org/bigscreen/Glance", State="passive")
+    async with harness as h:
+        await h.until(lambda: h.daemon.states.value("assist_presented") == "true")
+        await h.until(lambda: h.daemon.states.value("glance") == "passive")
+        await tap(h, F5)
+        await h.until(lambda: len(assist.executed) == 1)
+        assert json.loads(assist.executed[0][1][0])["command"] == "back"
+        assert h.keys() == []
+
+        assist.set("Presented", False)
+        call(h.daemon.interface, "ReportActiveWindow", "w-kodi", "app")
+        call(h.daemon.interface, "ReportActiveWindow", "w-home", "launcher")
+        await tap(h, F5)
+        await h.until(lambda: h.session.calls[-1] == ("start", ()))
+        assert ("loadScript", (focus_script_path(), FOCUS_SCRIPT_NAME)) in h.session.calls
+        assert h.keys() == []
+
+        glance_peer.set("State", "interactive")
+        await tap(h, F5)
+        await h.until(lambda: h.keys() == [(F5, 1), (F5, 0)])
+        call(h.daemon.interface, "ReportWindowClosed", "w-kodi")
+        glance_peer.set("State", "idle")
+        await tap(h, F5)
+        await h.until(lambda: len(h.keys()) == 4)
+        assert len(assist.executed) == 1
