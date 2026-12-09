@@ -74,6 +74,18 @@ class RemoteInterface(ServiceInterface):
         self.notify()
 
     @method()
+    def ReportActiveWindow(self, window_id: "s", kind: "s"):
+        self.apps.report_window(window_id, kind)
+
+    @method()
+    def ReportWindowClosed(self, window_id: "s"):
+        self.apps.window_closed(window_id)
+
+    @method()
+    def PreviousWindow(self) -> "s":
+        return self.apps.previous_window()
+
+    @method()
     def Reload(self) -> "s":
         return self.reload()
 

@@ -47,6 +47,15 @@ class KeySink(Protocol):
 
 class AppTracker(Protocol):
     active_app: str | None
+    # "true" while the home screen is in front and the app that was in front before it is still
+    # open; "false" otherwise; None while KWin has not said.
+    previous_app: str | None
+
+
+class WindowPort(Protocol):
+    def focus_previous(self) -> bool:
+        """Start bringing back the app that was in front before the home screen. False if it
+        could not be started."""
 
 
 class CecBus(Protocol):

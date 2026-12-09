@@ -19,7 +19,7 @@ def test_report_empty_string_means_none():
 def test_script_file_is_packaged_and_calls_the_right_name():
     text = Path(script_path()).read_text()
     assert resources.files("bigscreen_remote").joinpath("kwin/active-app.js").is_file()
-    for needle in ("org.bigscreen.Remote", "/org/bigscreen/Remote", "ReportActiveApp", "windowActivated"):
+    for needle in ('"org.bigscreen.Remote"', "/org/bigscreen/Remote", "ReportActiveApp", "windowActivated"):
         assert needle in text
     assert "caption" not in text
 
@@ -71,4 +71,4 @@ async def test_other_signals_are_ignored():
     bus.emit(signal("org.freedesktop.DBus", "NameAcquired", "org.kde.KWin"))
     bus.emit(reply())
     assert apps.active_app == "org.kde.dolphin"
-    assert bus.members() == ["AddMatch"]
+    assert bus.members() == ["AddMatch", "AddMatch"]
