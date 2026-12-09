@@ -417,3 +417,16 @@ ruff check . && ruff format --check .
 Everything runs without hardware, on Linux and macOS: evdev, uinput, `cec-client` and D-Bus are
 faked in the tests. See [AGENTS.md](AGENTS.md) for the rules and layout, and
 [docs/superpowers/specs](docs/superpowers/specs) for the design.
+
+### Standard settings controls and UI checks
+
+The text editor keeps Qt Quick Controls TextField and has a stable accessible title/help label.
+Save uses the standard Qt Button for pointer, keyboard and accessibility semantics, retaining
+its TV styling and explicit Return/Enter/Select mapping. Enter, Space and Select each save once;
+Up/Down move between the editor and Save, and Back cancels. No settings/configuration format,
+backend action or input-device behavior changes.
+
+Run `sh scripts/test-ui.sh` for the real controls with a fake app/backend, private home/XDG paths,
+a private bus and offscreen rendering. It needs Qt Quick Test and Qt Quick Controls; the UI job
+runs it in CI and is included in the required report. It never opens an input device or connects
+to the installed daemon. This is part of audit finding LRS-12 across the suite.

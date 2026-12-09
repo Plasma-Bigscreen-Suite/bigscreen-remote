@@ -30,6 +30,7 @@ Page {
         }
         QQC2.TextField {
             id: field
+            objectName: "textEntry"
             width: parent.width
             height: page.app.u * 2.7
             leftPadding: page.app.u * 0.9
@@ -44,6 +45,8 @@ Page {
             selectedTextColor: "white"
             font.pixelSize: page.app.u * 1.15
             inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
+            Accessible.name: page.title
+            Accessible.description: page.help
             KeyNavigation.down: saveButton
             onAccepted: page.save()
 
@@ -56,44 +59,51 @@ Page {
         }
         // The on-screen keyboard takes OK while the text box is chosen, so saving needs a
         // button of its own that the remote can move to.
-        Rectangle {
+        QQC2.Button {
             id: saveButton
+            objectName: "saveText"
             width: page.app.u * 8
             height: page.app.u * 2.4
-            radius: page.app.u * 0.45
+            text: "Save"
+            Accessible.name: text
+            Accessible.role: Accessible.Button
             focus: page.value !== ""
-            color: page.app.card
-            border.width: 1
-            border.color: page.app.line
             KeyNavigation.up: field
-            Keys.onReturnPressed: page.save()
-            Keys.onEnterPressed: page.save()
-            Keys.onSpacePressed: page.save()
-
-            Rectangle {
-                anchors.fill: parent
-                radius: parent.radius
-                opacity: saveButton.activeFocus ? 1 : 0
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0; color: page.app.accent }
-                    GradientStop { position: 1; color: page.app.accentDeep }
-                }
-
-                Behavior on opacity {
-                    NumberAnimation { duration: 110 }
+            onClicked: page.save()
+            Keys.onReturnPressed: clicked()
+            Keys.onEnterPressed: clicked()
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_Select) {
+                    clicked();
+                    event.accepted = true;
                 }
             }
-            Text {
-                anchors.centerIn: parent
-                text: "Save"
+
+            background: Rectangle {
+                radius: page.app.u * 0.45
+                color: page.app.card
+                border.width: 1
+                border.color: page.app.line
+                Rectangle {
+                    anchors.fill: parent
+                    radius: parent.radius
+                    opacity: saveButton.activeFocus ? 1 : 0
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0; color: page.app.accent }
+                        GradientStop { position: 1; color: page.app.accentDeep }
+                    }
+                    Behavior on opacity { NumberAnimation { duration: 110 } }
+                }
+            }
+            contentItem: Text {
+                text: saveButton.text
+                textFormat: Text.PlainText
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
                 color: saveButton.activeFocus ? "white" : page.app.ink
                 font.pixelSize: page.app.u * 1.05
                 font.weight: Font.Medium
-            }
-            MouseArea {
-                anchors.fill: parent
-                onClicked: page.save()
             }
         }
     }
