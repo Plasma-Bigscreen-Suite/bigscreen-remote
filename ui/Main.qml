@@ -643,12 +643,12 @@ Window {
         }
     }
 
-    // For checking the app without a person at the TV: --page lights|timing|about|button:NAME|action:NAME|add, --shot FILE.
+    // For checking the app without a person at the TV: --page lights|timing|about|button:NAME|action:NAME[:SLOT]|add, --shot FILE.
     Timer {
         interval: 700
         running: window.startPage !== ""
         onTriggered: {
-            const [kind, name] = window.startPage.split(":");
+            const [kind, name, slot] = window.startPage.split(":");
             if (kind === "lights")
                 window.open(lightsPage);
             else if (kind === "timing")
@@ -658,7 +658,7 @@ Window {
             else if (kind === "button")
                 window.openButton(name, "");
             else if (kind === "action")
-                window.open(actionPage, { button: name, scope: "global", slot: "tap", current: backend.button(name).scopes[0].tap });
+                window.open(actionPage, { button: name, scope: "global", slot: slot || "tap", current: backend.button(name).scopes[0][slot || "tap"] });
             else if (kind === "add")
                 window.open(capturePage);
         }
