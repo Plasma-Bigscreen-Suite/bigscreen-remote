@@ -143,7 +143,7 @@ systemd skips it. `uninstall.sh` removes the drop-in. The cost is Bigscreen's ga
 ## Open items
 
 - The Remote Settings app (`ui/`) has only been rendered off-screen on the TV
-  (`qml6 Main.qml -- --shot FILE --page lights|button:NAME|action:NAME[:SLOT]|add`). Nobody has driven
+  (`qml6 Main.qml -- --shot FILE --page lights|button:NAME[:ROW]|action:NAME[:SLOT]|overlay:NAME[:SLOT]|add`). Nobody has driven
   it with the remote yet: focus movement, the on-screen keyboard in the text pages, and what
   key the remote's Back button sends to Qt are unchecked.
 - "Open an app" runs `gtk-launch <desktop id>`, and per-app bindings assume KWin reports that

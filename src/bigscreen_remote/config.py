@@ -110,11 +110,27 @@ class StateConfig:
 
 @dataclass(frozen=True)
 class Condition:
-    """Applies `binding` while the state called `state` has one of `values`."""
+    """Applies `binding` while the state called `state` has one of `values`. With `inherit`, the
+    gestures `binding` does not set are the button's own, as they would be without the entry."""
 
     state: str
     values: tuple[str, ...]
     binding: Binding
+    inherit: bool = False
+
+
+def _inherited(entry: Binding, base: Binding | None) -> Binding:
+    """`entry` over `base`: its tap, hold and double replace those of `base`, and the rest of `base`
+    stays. A hold comes with its own press and release, and a tap with its own repeat; a tap that
+    repeats is kept only while nothing else is set beside it."""
+    if base is None:
+        return entry
+    tap, double = entry.tap or base.tap, entry.double or base.double
+    hold, press, release = (
+        (entry.hold, entry.press, entry.release) if entry.hold else (base.hold, base.press, base.release)
+    )
+    repeat = (entry.repeat if entry.tap else base.repeat) and not hold and not double
+    return Binding(tap, hold, repeat, press, release, double)
 
 
 def _unknown(name: str) -> str | None:
@@ -135,7 +151,13 @@ class Button:
         named state, or None while it is not known; the first `when` entry that holds wins."""
         for condition in self.when:
             if state(condition.state) in condition.values:
+                if condition.inherit:
+                    return _inherited(condition.binding, self._own(app))
                 return condition.binding
+        return self._own(app)
+
+    def _own(self, app: str | None) -> Binding | None:
+        """The binding that applies with no `when` entry."""
         if self.global_ is not None:
             return self.global_
         if app is not None and app in self.apps:
@@ -308,7 +330,7 @@ def _binding(table: Any, path: str, errors: list[str]) -> Binding | None:
     return Binding(slots["tap"], slots["hold"], repeat, slots["press"], slots["release"], slots["double"])
 
 
-_CONDITION_KEYS = ("state", "equals", "in")
+_CONDITION_KEYS = ("state", "equals", "in", "inherit")
 
 
 def _condition(table: Any, path: str, states: Mapping[str, Any], errors: list[str]) -> Condition | None:
@@ -335,12 +357,15 @@ def _condition(table: Any, path: str, states: Mapping[str, Any], errors: list[st
             values = tuple(listed)
         else:
             errors.append(f"{path}.in: must be a list of at least one text value")
+    inherit = table.get("inherit", False)
+    if not isinstance(inherit, bool):
+        errors.append(f"{path}.inherit: must be true or false")
     binding = _binding(
         {key: value for key, value in table.items() if key not in _CONDITION_KEYS}, path, errors
     )
     if len(errors) > before:
         return None
-    return Condition(name, values, binding)
+    return Condition(name, values, binding, inherit)
 
 
 def _conditions(value: Any, path: str, states: Mapping[str, Any], errors: list[str]) -> tuple[Condition, ...]:
