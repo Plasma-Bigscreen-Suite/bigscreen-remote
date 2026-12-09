@@ -13,6 +13,11 @@ from .actions import ActionError, parse_action
 from .cec.frames import UserControl
 
 VOLUME_TARGETS = ("tv", "audio", "auto")
+# States a `when` entry can test without a [state.NAME] table. A table of the same name wins, so
+# a file written before a name was built in keeps its meaning.
+#   previous_app: "true" while the home screen is in front and the app that was in front before
+#   it is still open, else "false".
+BUILTIN_STATES = frozenset({"previous_app"})
 OSD_NAME_MAX = 14  # CEC limit
 
 
@@ -105,11 +110,12 @@ class StateConfig:
 
 @dataclass(frozen=True)
 class Condition:
-    """Applies `binding` while the state called `state` has one of `values`."""
+    """Applies `binding` while the state called `state` has one of `values`. A binding of None
+    (`normal = true`) leaves the key as it is with no button on it, and ends the search."""
 
     state: str
     values: tuple[str, ...]
-    binding: Binding
+    binding: Binding | None
 
 
 def _unknown(name: str) -> str | None:
@@ -126,8 +132,9 @@ class Button:
     when: tuple[Condition, ...] = ()
 
     def binding_for(self, app: str | None, state: Callable[[str], str | None] = _unknown) -> Binding | None:
-        """The binding that applies while `app` has the focus. `state` gives the value of a
-        named state, or None while it is not known; the first `when` entry that holds wins."""
+        """The binding that applies while `app` has the focus, or None for the key as normal.
+        `state` gives the value of a named state, or None while it is not known; the first `when`
+        entry that holds wins."""
         for condition in self.when:
             if state(condition.state) in condition.values:
                 return condition.binding
@@ -303,7 +310,8 @@ def _binding(table: Any, path: str, errors: list[str]) -> Binding | None:
     return Binding(slots["tap"], slots["hold"], repeat, slots["press"], slots["release"])
 
 
-_CONDITION_KEYS = ("state", "equals", "in")
+_CONDITION_KEYS = ("state", "equals", "in", "normal")
+_NORMAL_EXCLUDES = ("tap", "hold", "repeat", "press", "release")
 
 
 def _condition(table: Any, path: str, states: Mapping[str, Any], errors: list[str]) -> Condition | None:
@@ -314,7 +322,7 @@ def _condition(table: Any, path: str, states: Mapping[str, Any], errors: list[st
     name = table.get("state")
     if not isinstance(name, str):
         errors.append(f"{path}.state: is required, the name of a [state.NAME] table")
-    elif name not in states:
+    elif name not in states and name not in BUILTIN_STATES:
         errors.append(f"{path}.state: there is no [state.{name}] table")
     values: tuple[str, ...] = ()
     if ("equals" in table) == ("in" in table):
@@ -330,9 +338,19 @@ def _condition(table: Any, path: str, states: Mapping[str, Any], errors: list[st
             values = tuple(listed)
         else:
             errors.append(f"{path}.in: must be a list of at least one text value")
-    binding = _binding(
-        {key: value for key, value in table.items() if key not in _CONDITION_KEYS}, path, errors
-    )
+    if "normal" in table:
+        binding = None
+        if table["normal"] is not True:
+            errors.append(f"{path}.normal: must be true; leave it out for an action")
+        elif any(key in table for key in _NORMAL_EXCLUDES):
+            errors.append(f"{path}: normal = true leaves the key as it is; it takes no tap, hold or repeat")
+        for key in table:
+            if key not in _CONDITION_KEYS and key not in _NORMAL_EXCLUDES:
+                errors.append(f"{path}.{key}: unknown setting")
+    else:
+        binding = _binding(
+            {key: value for key, value in table.items() if key not in _CONDITION_KEYS}, path, errors
+        )
     if len(errors) > before:
         return None
     return Condition(name, values, binding)
