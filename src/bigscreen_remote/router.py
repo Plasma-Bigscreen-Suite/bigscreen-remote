@@ -27,7 +27,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from . import keycodes
-from .config import Binding, Config
+from .config import BUILTIN_STATES, Binding, Config
 from .ports import AppTracker, Clock, Handle, InputEvent, KeySink, StateSource, TvPort, VolumeStep
 
 log = logging.getLogger(__name__)
@@ -206,9 +206,11 @@ class Router:
     def _state(self, name: str) -> str | None:
         """The value of a state a `when` condition tests; None, which matches nothing, if it
         cannot be told."""
-        if self.states is None:
-            return None
         try:
+            if name not in self.config.states and name in BUILTIN_STATES:
+                return self.apps.previous_app
+            if self.states is None:
+                return None
             return self.states.value(name)
         except Exception:
             log.exception("Reading the state %s failed; its conditions do not apply", name)

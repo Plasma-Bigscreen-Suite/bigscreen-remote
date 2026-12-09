@@ -83,6 +83,18 @@ def test_report_active_app_updates_the_tracker_and_the_property():
     assert interface.ActiveApp == ""
 
 
+def test_the_kwin_script_reports_windows_and_the_focus_script_asks_for_one():
+    interface, _, _, apps, emitted = make()
+    call(interface, "ReportActiveWindow", "w-kodi", "app")
+    call(interface, "ReportActiveWindow", "w-home", "launcher")
+    assert apps.previous_app == "true"
+    assert call(interface, "PreviousWindow") == "w-kodi"
+    call(interface, "ReportWindowClosed", "w-kodi")
+    assert apps.previous_app == "false"
+    assert call(interface, "PreviousWindow") == ""
+    assert emitted == []
+
+
 def test_properties_reflect_tv_state():
     interface, tv, bus, _, _ = make()
     assert (interface.TvPower, interface.ActiveSource, interface.CecConnected) == ("unknown", "unknown", True)

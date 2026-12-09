@@ -153,6 +153,15 @@ Window {
                     run: () => window.openButton(button.name, button.saved === false ? button.key : "")
                 }));
                 rows.push({ section: "More", title: "Add a button", detail: "Press any button on the remote to set it up", run: () => window.open(capturePage) });
+                // Back's routing (README, "Back"): one switch that writes or removes it in the file.
+                const routing = backend.state.back_routing || { enabled: false, problem: "" };
+                rows.push({
+                    title: "Back closes the assistant",
+                    note: routing.problem ? "Set in the file" : (routing.enabled ? "On" : "Off"),
+                    detail: routing.problem || "Back closes an open card first, then the assistant; on the home screen it goes back to the app you came from",
+                    enabled: !routing.problem,
+                    run: () => window.apply({ op: "set_back_routing", enabled: !routing.enabled })
+                });
                 rows.push({ title: "Timing", detail: "How long a hold is, and how fast the volume moves", run: () => window.open(timingPage) });
                 rows.push({ title: "Lights", detail: "Addresses of HyperHDR, LedFx and WLED", run: () => window.open(lightsPage) });
                 rows.push({

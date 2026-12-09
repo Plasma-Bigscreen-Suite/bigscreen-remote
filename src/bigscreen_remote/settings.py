@@ -12,7 +12,7 @@ from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
-from . import __version__, keycodes, presets
+from . import __version__, back, keycodes, presets
 from .apps import installed
 from .config import ConfigError, Timing, VolumeKeys, parse
 from .presets import Preset
@@ -158,6 +158,7 @@ class Settings:
             "keys": sorted(keycodes.CODES),
             "timing": {name: timing.get(name, getattr(defaults, name)) for name in TIMINGS},
             "lights": self._lights(),
+            "back_routing": _back_routing(data),
         }
 
     def _read(self) -> tuple[str, dict[str, Any], str]:
@@ -248,6 +249,9 @@ class Settings:
                 return error
             if command["op"] == "set_timing":
                 self._set_timing(command, data)
+                return self._save(data)
+            if command["op"] == "set_back_routing":
+                _set_back_routing(command.get("enabled"), data)
                 return self._save(data)
             if command["op"] == "set_overlay":
                 self._set_overlay(command, data)
@@ -501,6 +505,11 @@ class Settings:
     ) -> None:
         """Present so the command is known; `apply` handles it, as it is not about a button."""
 
+    def _op_set_back_routing(
+        self, command: Mapping[str, Any], buttons: dict[str, Any], volume: Mapping[str, None]
+    ) -> None:
+        """Present so the command is known; `apply` handles it, as it changes states too."""
+
     @staticmethod
     def _set_timing(command: Mapping[str, Any], data: dict[str, Any]) -> None:
         name, value = command.get("name"), command.get("value")
@@ -537,6 +546,90 @@ class Settings:
         except (OSError, TypeError) as error:
             return f"cannot write {self.lights_path}: {error}"
         return ""
+
+
+def _back_button(buttons: Mapping[str, Any]) -> str | None:
+    """The name of the button on Back, if the file has one."""
+    for name, table in buttons.items():
+        if isinstance(table, Mapping) and table.get("key") == back.KEY:
+            return name
+    return None
+
+
+def _back_problem(data: Mapping[str, Any]) -> str:
+    """Why the switch cannot tell what of Back's routing is its own; "" when it can."""
+    states = _table(data.get("state"))
+    for name, wanted in back.STATES.items():
+        if name in states and states[name] != wanted:
+            owner = wanted["service"].rsplit(".", 1)[-1]
+            return (
+                f"[state.{name}] in config.toml is not {owner}'s {wanted['property']}; rename it there first"
+            )
+    name = _back_button(_table(data.get("buttons")))
+    when = _table(data["buttons"][name]).get("when", []) if name is not None else []
+    if not isinstance(when, list):
+        return "Back's when list in config.toml is not a list; fix it there first"
+    for entry in when:
+        tested = entry.get("state") if isinstance(entry, Mapping) else None
+        # The overlay actions' own entry (passive only) leaves the routing's entries alone: they
+        # come first, and it after them.
+        if tested in back.TESTED and entry not in back.ENTRIES and not _is_overlay_entry(entry):
+            return f"Back already has its own entry for {tested} in config.toml; change it there"
+    ours = [entry for entry in when if entry in back.ENTRIES]
+    if ours and when[: len(back.ENTRIES)] != back.ENTRIES:
+        return "Back's entries in config.toml were changed by hand; change them there"
+    return ""
+
+
+def _back_routing(data: Mapping[str, Any]) -> dict[str, Any]:
+    """Whether Back's routing (README, "Back") is on, and what keeps the switch from working."""
+    problem = _back_problem(data)
+    name = _back_button(_table(data.get("buttons")))
+    when = _table(data["buttons"][name]).get("when") if name is not None else None
+    on = not problem and isinstance(when, list) and when[: len(back.ENTRIES)] == back.ENTRIES
+    return {"enabled": on, "problem": problem}
+
+
+def _set_back_routing(enabled: Any, data: dict[str, Any]) -> None:
+    """Write or remove exactly Back's routing: its `when` entries, at the front of Back's list,
+    and the `[state.NAME]` tables they need. Nothing else in the file changes."""
+    if not isinstance(enabled, bool):
+        raise _Refused("enabled: must be true or false")
+    problem = _back_problem(data)
+    if problem:
+        raise _Refused(problem)
+    if _back_routing(data)["enabled"] == enabled:
+        return
+    buttons = data["buttons"] = _table(data.get("buttons"))
+    states = data["state"] = _table(data.get("state"))
+    name = _back_button(buttons)
+    if enabled:
+        for state, table in back.STATES.items():
+            states.setdefault(state, dict(table))
+        if name is None:
+            name = next(n for n in ("back", "Back button", "Back key") if n not in buttons)
+            buttons[name] = {"key": back.KEY}
+        table = buttons[name] = dict(buttons[name])
+        table["when"] = [*back.ENTRIES, *table.get("when", [])]
+        return
+    table = buttons[name] = dict(buttons[name])
+    rest = table.pop("when")[len(back.ENTRIES) :]
+    if rest:
+        table["when"] = rest
+    elif not any(scope in table for scope in ("global", "apps", "default")):
+        del buttons[name]
+    used = {
+        entry.get("state")
+        for other in buttons.values()
+        if isinstance(other, Mapping) and isinstance(other.get("when"), list)
+        for entry in other["when"]
+        if isinstance(entry, Mapping)
+    }
+    for state in back.STATES:
+        if state not in used:
+            states.pop(state, None)
+    if not states:
+        del data["state"]
 
 
 def _navigation_allows(key: Any, slot: str) -> None:
