@@ -161,3 +161,43 @@ async def test_cancel_inside_before_propagates():
     with pytest.raises(asyncio.CancelledError):
         await task
     assert not harness.is_open(harness.fds[0])
+
+
+async def test_resume_retakes_inhibitor_before_slow_recovery():
+    started = asyncio.Event()
+
+    async def slow():
+        started.set()
+        await asyncio.Event().wait()
+
+    async with Harness(after=slow) as h:
+        await h.sleep_signal(True)
+        await h.sleep_signal(False)
+        await asyncio.wait_for(started.wait(), 1)
+        assert len(h.fds) == 2
+        assert h.is_open(h.fds[1])
+    assert not h.is_open(h.fds[-1])
+
+
+async def test_second_suspend_cancels_resume_and_prepares_without_waiting():
+    started = asyncio.Event()
+    cancelled = asyncio.Event()
+
+    async def slow():
+        started.set()
+        try:
+            await asyncio.Event().wait()
+        finally:
+            cancelled.set()
+
+    async with Harness(after=slow) as h:
+        await h.sleep_signal(True)
+        await h.sleep_signal(False)
+        await asyncio.wait_for(started.wait(), 1)
+        await h.sleep_signal(True)
+        assert h.log == ["before", "before"]
+        assert cancelled.is_set()
+        assert not h.is_open(h.fds[-1])
+        await h.sleep_signal(False)
+        assert len(h.fds) == 3
+        assert h.is_open(h.fds[-1])
