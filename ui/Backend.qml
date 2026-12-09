@@ -5,7 +5,7 @@ import org.kde.plasma.workspace.dbus as DBus
 QtObject {
     id: backend
 
-    property var state: ({ version: "", error: "", comments_at_risk: false, active_app: "", buttons: [], presets: [], apps: [], lights: {}, timing: {} })
+    property var state: ({ version: "", error: "", comments_at_risk: false, active_app: "", buttons: [], presets: [], overlay_actions: [], apps: [], lights: {}, timing: {} })
     property bool reachable: true
     property string problem: ""
     // The newest release's version, once GitHub has answered; "" until then or when offline.
