@@ -23,7 +23,8 @@ adapter. Design: `docs/superpowers/specs/2026-12-04-bigscreen-remote-design.md`.
   KWin layers (`tests/fakes.py`, `tests/fixtures/`).
   `tests/component/test_real_bus.py` starts its own private `dbus-daemon`, with no service files,
   and is skipped where there is none. `tests/component/test_back_bus.py` does the same with one
-  service file of its own, for a stand-in Assist that only records being started.
+  service file of its own, for a stand-in Assist that only records being started, and
+  `tests/component/test_activation.py` with one for a stand-in Glance (`tests/fixtures/glance_stub.py`).
 - No root at runtime, and no script runs `sudo`. No network listener.
 - The daemon must fail open: a failure in CEC, KWin, D-Bus or the config leaves the remote working
   as a plain keyboard. A key forwarded as pressed is always released, exactly once.
@@ -144,7 +145,7 @@ systemd skips it. `uninstall.sh` removes the drop-in. The cost is Bigscreen's ga
 ## Open items
 
 - The Remote Settings app (`ui/`) has only been rendered off-screen on the TV
-  (`qml6 Main.qml -- --shot FILE --page lights|button:NAME|action:NAME|add`). Nobody has driven
+  (`qml6 Main.qml -- --shot FILE --page lights|button:NAME[:ROW]|action:NAME[:SLOT]|overlay:NAME[:SLOT]|add`). Nobody has driven
   it with the remote yet: focus movement, the on-screen keyboard in the text pages, and what
   key the remote's Back button sends to Qt are unchecked.
 - "Open an app" runs `gtk-launch <desktop id>`, and per-app bindings assume KWin reports that

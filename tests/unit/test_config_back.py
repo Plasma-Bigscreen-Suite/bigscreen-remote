@@ -51,11 +51,13 @@ def test_a_normal_entry_stops_the_search():
         ),
         (
             "{ state = 'glance', equals = 'x', normal = true, tap = { cec = 'as' } }",
-            "buttons.back.when[0]: normal = true leaves the key as it is; it takes no tap, hold or repeat",
+            "buttons.back.when[0]: normal = true leaves the key as it is; "
+            "it takes no tap, hold, double, repeat, press, release or inherit",
         ),
         (
             "{ state = 'glance', equals = 'x', normal = true, repeat = true }",
-            "buttons.back.when[0]: normal = true leaves the key as it is; it takes no tap, hold or repeat",
+            "buttons.back.when[0]: normal = true leaves the key as it is; "
+            "it takes no tap, hold, double, repeat, press, release or inherit",
         ),
         (
             "{ state = 'glance', equals = 'x', normal = true, bogus = 1 }",

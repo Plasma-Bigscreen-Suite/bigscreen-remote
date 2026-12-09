@@ -55,6 +55,9 @@ after `sh -s --`, as in `... | sh -s -- --no-start`.
 
 ### Upgrade notes
 
+- **`inherit` in a `when` entry, which the overlay actions in Remote Settings write, needs a
+  release newer than 0.6.5** (an older daemon rejects the file as described below). Going back
+  means taking the overlay actions off in the app first, or the entry out of the file.
 - **`press` and `release` need a release newer than 0.5.0** (see the note below for how an older
   daemon treats a file that uses something it does not know). Going back means taking them out.
 - **`dbus` actions, `[state.NAME]` tables and `when` lists need a release newer than 0.4.1.**
@@ -82,6 +85,9 @@ remote: arrows, OK and Back.
   per app. Pick an action from the ready-made list (open an app, media keys, lights, TV off,
   suspend, the assistant, overlays, the screensaver ...) or type your own command, keys or CEC
   command.
+- **With a camera or notification on screen.** On a button's page, under "While a camera or
+  notification is on screen", choose **Dismiss the overlay** or **Expand the overlay** for its
+  Press, Press twice or Hold (see "Overlay actions", below).
 - **Add a button.** Choose it, then press the button on the remote. Every button counts on that
   screen, Back too; to cancel, wait for the countdown.
 - **Timing.** How long a hold is, and how long the volume waits before it repeats and how often.
@@ -98,7 +104,44 @@ The first save rewrites `config.toml` without the comments typed into it and kee
 it was as `config.toml.bak`. Wake and sleep settings are only in the file. So are `[state.NAME]`
 tables and a button's `when` list ("A button that depends on what is on screen", below): the app
 says how many such actions a button has, keeps them exactly as they are on every save, and does
-not edit them. Removing or resetting a button in the app removes its `when` list with it.
+not edit them. The one exception is the entry the app writes itself for the overlay actions.
+Removing or resetting a button in the app removes its `when` list with it.
+
+### Overlay actions
+
+When Home Assistant has Glance show the doorbell camera (or any other small overlay in a corner),
+a button you choose can close it or make it full screen. In Remote Settings: the button → "While a
+camera or notification is on screen" → **Press**, **Press twice** or **Hold** → **Dismiss the
+overlay** or **Expand the overlay**. **As normal** takes it off again.
+
+- They apply only while Glance shows a small overlay that takes no keys (Glance's `State` is
+  `passive`). At any other time, and while Glance is not running, the button does exactly what it
+  did before: the press, press twice and hold set above, or the key as normal.
+- While an overlay is on screen, only the gesture chosen changes; the button's other gestures stay
+  what they are. Give the lights button "Press twice: Dismiss the overlay" and, with the camera
+  up, one press still changes the lights mode (after the 0.3 s wait for a second press), a hold
+  still turns them off, and two presses close the camera and do nothing else.
+- Each press does one thing: Glance's `dismiss` or `expand` of the overlay on screen, once, or the
+  button's own action, never both.
+- The arrows, OK and Back keep their plain press: on those only **Hold** can be given an overlay
+  action. A small overlay takes no keys, so a plain Back goes to the app underneath, as before.
+- "Expand" only works on an overlay that can be expanded; Glance refuses it otherwise, and the
+  refusal is in the log.
+
+The app writes one `when` entry on the button, after any written by hand, and a `[state.glance]`
+table when there is none:
+
+```toml
+[buttons.lights]
+key = "KEY_COMPOSE"
+global = { tap = { command = ["lights", "cycle"] }, hold = { command = ["lights", "off"] } }
+when = [
+    { state = "glance", equals = "passive", inherit = true, double = { dbus = { service = "org.bigscreen.Glance", path = "/org/bigscreen/Glance", interface = "org.bigscreen.Glance", method = "Execute", args = ['{"id": "{id}", "command": "dismiss"}'] } } },
+]
+```
+
+It refuses, and says why, when `[state.glance]` in the file reads another property, and when the
+button already has an entry written by hand for a passive overlay (change that one in the file).
 
 Add your own ready-made actions in `~/.config/bigscreen-remote/presets.toml`:
 
@@ -127,6 +170,7 @@ bigscreen-remote check-config
 | --- | --- | --- |
 | `device.vendor`, `device.product` | `0x1915`, `0x1025` | USB ID of the remote's receiver (`lsusb`) |
 | `timing.hold_ms` | `600` | A button held this long runs its `hold` action |
+| `timing.double_ms` | `300` | A second short press within this long makes a double tap (`double`) |
 | `timing.ramp_delay_ms` | `400` | Volume held: wait before repeating |
 | `timing.ramp_period_ms` | `300` | Volume held: time between steps |
 | `cec.client` | `"cec-client"` | Program or full path |
@@ -213,6 +257,25 @@ So a short press runs `press` then `tap`, and a long one `press`, `hold` and `re
 order. Auto-repeat from the remote while it is held runs nothing more. Two buttons held at once
 each keep their own order. If the daemon lets go of everything (a new config, or it stops) while a
 hold is running, `release` runs then, once. `press` or `release` without `hold` is refused.
+
+**Pressing twice.** `double` runs at the second of two short presses of the same button within
+`timing.double_ms` (300 ms), and it runs alone: the single press does not also happen, and the
+second press runs no `press`, `tap` or `hold`. A button that has a `double` waits `double_ms`
+after a short press before it does what a single press does (its `tap`, or the key as normal when
+it has none); pressing another button meanwhile ends the wait at once. Buttons without `double`
+wait for nothing. `repeat` cannot be combined with it, and the settings app does not offer it on
+the buttons that move around the screen (arrows, OK, Back), whose single press must stay instant.
+
+```toml
+# One press talks to the assistant, two open Glance's quick menu.
+[buttons.voicecommand.global]
+tap = { dbus = { service = "org.bigscreen.Assist", path = "/org/bigscreen/Assist", interface = "org.bigscreen.Assist", method = "Execute", args = ['{"id": "{id}", "command": "toggle", "source": "remote"}'] } }
+double = { dbus = { service = "org.bigscreen.Glance", path = "/org/bigscreen/Glance", interface = "org.bigscreen.Glance", method = "Execute", args = ['{"id": "{id}", "command": "open", "experience": "tv-controls"}'] } }
+```
+
+In Remote Settings: Buttons → the button → **Press twice** → Overlays → **Open Glance quick
+menu**. The call goes to Glance's own `Execute` on the session bus; D-Bus starts Glance for it
+when Glance is not running.
 
 A `dbus` call in `release` is quiet: it does not start a service that is not running, and a
 failure is an ordinary line in the log, not a warning. Letting go of the button should not wake
@@ -319,7 +382,13 @@ default: it is in `config/config.example.toml` as comments.
 
 - Each entry has `state` (the NAME of a `[state.NAME]` table; a name with no table is a mistake
   and the file is rejected), then either `equals = "value"` or `in = ["value", "other"]`, then
-  `tap`, `hold` and `repeat` exactly as in any other binding. Inline tables stay on one line each.
+  `tap`, `hold`, `double` and `repeat` exactly as in any other binding. Inline tables stay on one
+  line each.
+- Without `inherit`, an entry that holds is the button's whole binding: what it does not set, the
+  button does not do. With `inherit = true`, the `tap`, `hold` and `double` it sets replace those
+  of the button, and the rest is what the button does without the list (a `hold` it sets comes
+  with its own `press` and `release`; a `tap` that repeats keeps repeating only with nothing
+  added beside it).
 - The list is tried **before** `global`, `apps` and `default`, in the order written, and the first
   entry that holds wins. When none holds, the button does what it does without the list:
   `global`, or the focused app's entry in `apps`, or `default`. `when` goes with either kind of

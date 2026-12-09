@@ -191,9 +191,12 @@ name = "Overlay: expand or make small"
 group = "Overlays"
 action = { dbus = { service = "org.bigscreen.Glance", path = "/org/bigscreen/Glance", interface = "org.bigscreen.Glance", method = "Execute", args = ['{"id": "{id}", "command": "toggle"}'] } }
 
+# The quick menu is Glance's "tv-controls" experience. D-Bus starts Glance for this call when it
+# is not running, so the press works while Glance shows nothing. On a button that also has a
+# single press, put it on "Press twice": then only the menu opens.
 [[preset]]
 id = "glance-tv-controls"
-name = "Open TV controls"
+name = "Open Glance quick menu"
 group = "Overlays"
 action = { dbus = { service = "org.bigscreen.Glance", path = "/org/bigscreen/Glance", interface = "org.bigscreen.Glance", method = "Execute", args = ['{"id": "{id}", "command": "open", "experience": "tv-controls"}'] } }
 

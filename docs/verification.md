@@ -88,7 +88,7 @@ Before starting: Remote Settings, About, shows a version newer than 0.4.1, and
    Glance again, show an overlay, press: as in step 4, without restarting `bigscreen-remote`.
 8. Hold the button down while a passive overlay disappears by itself, then let go: nothing is
    sent to the app underneath (the press was decided when the button went down).
-9. In Remote Settings, give a button "Assistant: listen", then "Open TV controls", "Screensaver:
+9. In Remote Settings, give a button "Assistant: listen", then "Open Glance quick menu", "Screensaver:
    start": each does it. With the component not installed, the press does nothing and the log
    has one line, `... refused: org.freedesktop.DBus.Error.ServiceUnknown`. With it installed but
    stopped, the press starts it (D-Bus activation); a `when` entry never does.
@@ -131,3 +131,73 @@ Before starting: Assist with `Presented` and the `back` command installed, Remot
 5. `systemctl --user stop plasma-assist.service`, then Back in an app: the app gets Back as normal.
 6. Switch it off again in Remote Settings: `config.toml` has no `[state.assist_presented]` and no
    `when` on Back (unless written by hand), and Back is the plain key everywhere.
+
+## Press twice: still to do on the TV, with the owner present
+
+Done without hardware: the router's double tap with a fake clock (`tests/unit/test_router_double.py`),
+and on a private bus that can start a stand-in Glance (`tests/component/test_activation.py`): a
+double tap through the real router and the real `dbus` action starts the stand-in and sends it
+exactly one `Execute` `{"command": "open", "experience": "tv-controls"}` with a new id; a single
+tap sends it nothing and does not start it; a call made as a button is let go does not start it.
+On the TV, `~/.local/share/dbus-1/services/org.bigscreen.Glance.service` starts Glance through
+systemd (`SystemdService=plasma-glance.service`), which a private test bus cannot follow.
+
+Before starting: the assistant's button has "Assistant: listen, or stop" on Press and "Open Glance
+quick menu" on Press twice (Remote Settings: Buttons → the button → Press twice → Overlays → Open
+Glance quick menu), and `journalctl --user -u bigscreen-remote -f` is open over SSH.
+
+1. Press the button twice quickly: Glance's quick menu opens, once. The log has one
+   `Button ...: double tap` line and no `press` line; the assistant does not start listening.
+2. Press it once and wait: after a short pause (0.3 s) the assistant starts listening, as before.
+   The log has `Button ...: press` and no `double tap`.
+3. If the button has a hold action: hold it, and the hold still does what it did.
+4. `systemctl --user stop plasma-glance.service`, check `busctl --user status org.bigscreen.Glance`
+   says it is not running, then press the button twice: Glance starts and opens the quick menu.
+5. Press it twice, then again within half a second: the menu opens once, then the assistant
+   starts after the pause (the third press is a new single press).
+
+## Overlay actions: still to do on the TV, with the owner present
+
+Done without hardware: `inherit` in the config and the router with a fake clock
+(`tests/unit/test_config_inherit.py`, `tests/unit/test_router_overlay.py`); what the settings
+app writes and refuses (`tests/unit/test_settings_overlay.py`); and on a private bus with a
+stand-in Glance that has `State` (`tests/component/test_activation.py`): with `State` `passive`, a
+double tap through the real router, the real `[state.glance]` reader and the real `dbus` action
+sends exactly one `Execute` `{"command": "dismiss"}` and runs nothing else; with `idle`,
+`interactive` or `fullscreen`, with no Glance on the bus, and with a Glance that has no `State`,
+the press runs the button's own action and nothing reaches Glance. The settings pages were
+rendered off-screen on the TV (`--page button:lights:6`, `--page overlay:lights:double`). Nobody
+has pressed a real button with a real overlay on screen yet.
+
+Before starting: Remote Settings, About, shows a release newer than 0.6.5; Glance is installed;
+`journalctl --user -u bigscreen-remote -f` is open over SSH. Use a button that has actions of
+its own, such as the lights button (press: next mode, hold: off).
+
+1. In Remote Settings: Remote buttons → lights → "While a camera or notification is on screen" →
+   Press twice → **Dismiss the overlay**. The row says "Dismiss the overlay", and the list of
+   buttons says "Overlay: press twice dismisses".
+2. With nothing from Glance on screen (`busctl --user get-property org.bigscreen.Glance
+   /org/bigscreen/Glance org.bigscreen.Glance State` says `idle`): press the lights button once.
+   The lights change mode at once, as before (no pause). Hold it: the lights go off, as before.
+3. Ring the doorbell (or have Home Assistant show the camera); `State` is `passive`. Press the
+   lights button twice quickly: the camera overlay goes away, the lights do not change, and the
+   log has one `Button lights: double tap` line.
+4. Show the camera again. Press the lights button once: after a short pause (0.3 s) the lights
+   change mode and the camera stays. Hold it: the lights go off and the camera stays.
+5. Set Hold → **Expand the overlay**. Show the camera, hold the button: the camera goes full
+   screen. Press Back on the remote: it becomes small again (Glance has the keyboard while
+   expanded). Hold the button with the camera full screen: the lights go off (`State` is
+   `fullscreen`, so the button is as normal).
+6. Remote buttons → Add a button → press a spare button (`KEY_INFO` or similar), name it, then
+   "While a camera or notification is on screen" → Press → **Dismiss the overlay**. With nothing
+   on screen, that button does what it did before it was added. With the camera up, one press
+   closes it.
+7. Open the Back button's page (add it if it is not a button): Press and Press twice under "While
+   a camera or notification is on screen" cannot be chosen; Hold can. Set Hold → **Dismiss the
+   overlay**. With the camera up, a short Back goes to the app underneath (as before) and holding
+   Back closes the camera.
+8. `systemctl --user stop plasma-glance.service`, press and hold the buttons of steps 1 to 7: each
+   does what it does with nothing on screen, and Glance is not started by it.
+9. Each of steps 1 to 7 → **As normal** takes it off again; `config.toml` then has no
+   `inherit = true` entry left, and `[state.glance]` stays.
+

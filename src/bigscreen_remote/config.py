@@ -52,6 +52,8 @@ class Timing:
     hold_ms: int = 600
     ramp_delay_ms: int = 400
     ramp_period_ms: int = 300
+    # How long after a short press a second one still makes a double tap.
+    double_ms: int = 300
 
 
 @dataclass(frozen=True)
@@ -89,13 +91,16 @@ class SleepConfig:
 @dataclass(frozen=True)
 class Binding:
     """What a button does. `press` runs as it goes down, before it is known whether it is a tap or a
-    hold; `release` runs as it is let go after `hold` ran (never after a tap). Both need `hold`."""
+    hold; `release` runs as it is let go after `hold` ran (never after a tap). Both need `hold`.
+    `double` runs at the second of two short presses within `double_ms`; the button's single tap
+    then waits that long to be sure no second press comes."""
 
     tap: tuple[Any, ...] = ()
     hold: tuple[Any, ...] = ()
     repeat: bool = False
     press: tuple[Any, ...] = ()
     release: tuple[Any, ...] = ()
+    double: tuple[Any, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -111,11 +116,28 @@ class StateConfig:
 @dataclass(frozen=True)
 class Condition:
     """Applies `binding` while the state called `state` has one of `values`. A binding of None
-    (`normal = true`) leaves the key as it is with no button on it, and ends the search."""
+    (`normal = true`) leaves the key as it is with no button on it, and ends the search. With
+    `inherit`, the gestures `binding` does not set are the button's own, as they would be without
+    the entry."""
 
     state: str
     values: tuple[str, ...]
     binding: Binding | None
+    inherit: bool = False
+
+
+def _inherited(entry: Binding, base: Binding | None) -> Binding:
+    """`entry` over `base`: its tap, hold and double replace those of `base`, and the rest of `base`
+    stays. A hold comes with its own press and release, and a tap with its own repeat; a tap that
+    repeats is kept only while nothing else is set beside it."""
+    if base is None:
+        return entry
+    tap, double = entry.tap or base.tap, entry.double or base.double
+    hold, press, release = (
+        (entry.hold, entry.press, entry.release) if entry.hold else (base.hold, base.press, base.release)
+    )
+    repeat = (entry.repeat if entry.tap else base.repeat) and not hold and not double
+    return Binding(tap, hold, repeat, press, release, double)
 
 
 def _unknown(name: str) -> str | None:
@@ -137,7 +159,13 @@ class Button:
         entry that holds wins."""
         for condition in self.when:
             if state(condition.state) in condition.values:
+                if condition.inherit:
+                    return _inherited(condition.binding, self._own(app))
                 return condition.binding
+        return self._own(app)
+
+    def _own(self, app: str | None) -> Binding | None:
+        """The binding that applies with no `when` entry."""
         if self.global_ is not None:
             return self.global_
         if app is not None and app in self.apps:
@@ -295,23 +323,24 @@ def _binding(table: Any, path: str, errors: list[str]) -> Binding | None:
         return None
     slots = {
         slot: _actions(section.raw(slot), f"{path}.{slot}", errors) if slot in section.table else ()
-        for slot in ("tap", "hold", "press", "release")
+        for slot in ("tap", "hold", "press", "release", "double")
     }
     repeat = section.get("repeat", _boolean, False)
     section.finish()
     if len(errors) == before:
-        if not slots["tap"] and not slots["hold"]:
-            errors.append(f"{path}: needs tap or hold")
-        elif repeat and slots["hold"]:
+        if not slots["tap"] and not slots["hold"] and not slots["double"]:
+            errors.append(f"{path}: needs tap, hold or double")
+        elif repeat and (slots["hold"] or slots["double"] or not slots["tap"]):
             errors.append(f"{path}.repeat: only allowed with tap alone")
         for slot in ("press", "release"):
             if slots[slot] and not slots["hold"]:
                 errors.append(f"{path}.{slot}: only allowed with hold")
-    return Binding(slots["tap"], slots["hold"], repeat, slots["press"], slots["release"])
+    return Binding(slots["tap"], slots["hold"], repeat, slots["press"], slots["release"], slots["double"])
 
 
-_CONDITION_KEYS = ("state", "equals", "in", "normal")
-_NORMAL_EXCLUDES = ("tap", "hold", "repeat", "press", "release")
+_CONDITION_KEYS = ("state", "equals", "in", "normal", "inherit")
+# What an action entry has and a `normal = true` entry cannot: the key is left as it is.
+_NORMAL_EXCLUDES = ("tap", "hold", "double", "repeat", "press", "release", "inherit")
 
 
 def _condition(table: Any, path: str, states: Mapping[str, Any], errors: list[str]) -> Condition | None:
@@ -338,12 +367,18 @@ def _condition(table: Any, path: str, states: Mapping[str, Any], errors: list[st
             values = tuple(listed)
         else:
             errors.append(f"{path}.in: must be a list of at least one text value")
+    inherit = table.get("inherit", False)
+    if not isinstance(inherit, bool):
+        errors.append(f"{path}.inherit: must be true or false")
     if "normal" in table:
         binding = None
         if table["normal"] is not True:
             errors.append(f"{path}.normal: must be true; leave it out for an action")
         elif any(key in table for key in _NORMAL_EXCLUDES):
-            errors.append(f"{path}: normal = true leaves the key as it is; it takes no tap, hold or repeat")
+            errors.append(
+                f"{path}: normal = true leaves the key as it is; "
+                "it takes no tap, hold, double, repeat, press, release or inherit"
+            )
         for key in table:
             if key not in _CONDITION_KEYS and key not in _NORMAL_EXCLUDES:
                 errors.append(f"{path}.{key}: unknown setting")
@@ -353,7 +388,7 @@ def _condition(table: Any, path: str, states: Mapping[str, Any], errors: list[st
         )
     if len(errors) > before:
         return None
-    return Condition(name, values, binding)
+    return Condition(name, values, binding, inherit)
 
 
 def _conditions(value: Any, path: str, states: Mapping[str, Any], errors: list[str]) -> tuple[Condition, ...]:
@@ -477,6 +512,7 @@ def parse(text: str) -> Config:
         s.get("hold_ms", _positive_int, 600),
         s.get("ramp_delay_ms", _positive_int, 400),
         s.get("ramp_period_ms", _positive_int, 300),
+        s.get("double_ms", _positive_int, 300),
     )
     s.finish()
 
