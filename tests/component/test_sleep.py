@@ -201,3 +201,35 @@ async def test_second_suspend_cancels_resume_and_prepares_without_waiting():
         await h.sleep_signal(False)
         assert len(h.fds) == 3
         assert h.is_open(h.fds[-1])
+
+
+async def test_shutdown_while_stale_recovery_is_cleaned_up_stops_the_watcher():
+    # Cancelling recovery can take time, as when a resume command is killed and waited for.
+    started = asyncio.Event()
+    cleaning = asyncio.Event()
+
+    async def slow():
+        started.set()
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            cleaning.set()
+            await asyncio.sleep(0.1)
+            raise
+
+    harness = Harness(after=slow)
+    task = asyncio.create_task(harness.watcher.run(harness.bus))
+    await asyncio.sleep(0.01)
+    await harness.sleep_signal(True)
+    await harness.sleep_signal(False)
+    await asyncio.wait_for(started.wait(), 1)
+    harness.bus.emit(signal(MANAGER, "PrepareForSleep", True, path="/org/freedesktop/login1"))
+    await asyncio.wait_for(cleaning.wait(), 1)
+    task.cancel()
+    done, _ = await asyncio.wait({task}, timeout=1)
+    if not done:
+        task.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await task
+    assert done, "the watcher kept running after it was cancelled"
+    assert not harness.is_open(harness.fds[-1])
