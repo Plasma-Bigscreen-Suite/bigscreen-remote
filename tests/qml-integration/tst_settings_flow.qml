@@ -177,7 +177,7 @@ TestCase {
         compare(pageTitle(), "Remote buttons");
         compare(row("Timing").Accessible.name, "Timing");
         compare(row("Timing").Accessible.role, Accessible.Button);
-        choose("ok");
+        choose("ok", Qt.Key_Select);
         compare(pageTitle(), "ok");
         const press = focusedRow();
         compare(press.entry.title, "Press");
