@@ -97,6 +97,14 @@ TestCase {
         compare(save.Accessible.role, Accessible.Button);
     }
 
+    // A click on Save saves once, as before.
+    function test_save_by_mouse_click() {
+        open("existing arguments");
+        mouseClick(findChild(page, "saveText"));
+        compare(saved, 1);
+        compare(savedText, "existing arguments");
+    }
+
     // OK acts when it is let go, once.
     function test_save_acts_on_release() {
         open("existing arguments");

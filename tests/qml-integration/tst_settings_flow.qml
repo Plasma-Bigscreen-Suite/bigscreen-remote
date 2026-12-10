@@ -66,13 +66,13 @@ TestCase {
         return view().currentItem.title;
     }
 
-    function choose(title) {
+    function choose(title, key) {
         const list = focusedRow().ListView.view;
         list.currentIndex = 0;
         for (let step = 0; step < list.count && focusedRow().entry.title !== title; step++)
             keyClick(Qt.Key_Down);
         compare(focusedRow().entry.title, title);
-        keyClick(Qt.Key_Return);
+        keyClick(key || Qt.Key_Return);
         settle();
     }
 
@@ -133,5 +133,41 @@ TestCase {
         settle();
         keyClick(Qt.Key_Escape);
         compare(shell.quits, 1);
+    }
+
+    function row(title) {
+        const list = focusedRow().ListView.view;
+        const found = list.contentItem.children.find(item => item.entry && item.entry.title === title);
+        verify(found, title);
+        return found;
+    }
+
+    // The mouse, Back during a page change, and the other OK keys, through the same pages. Nothing
+    // here changes the config: Save puts back the address that test_3 saved.
+    function test_4_mouse_and_the_other_keys() {
+        compare(pageTitle(), "Remote buttons");
+        mouseClick(row("Timing"));
+        verify(view().busy);
+        keyClick(Qt.Key_Back);
+        settle();
+        compare(pageTitle(), "Timing");
+        mouseClick(app, 10, 10, Qt.BackButton);
+        settle();
+        compare(pageTitle(), "Remote buttons");
+        choose("Lights", Qt.Key_Space);
+        compare(pageTitle(), "Lights");
+        choose("HyperHDR", Qt.Key_Enter);
+        const save = findChild(view().currentItem, "saveText");
+        verify(save);
+        mouseClick(save);
+        tryVerify(() => pageTitle() === "Lights", 5000);
+        settle();
+        compare(shell.backend.problem, "");
+        compare(shell.backend.state.lights.hyperhdr, "http://hyperhdr.test:8090/json-rpc");
+        mouseClick(app, 10, 10, Qt.BackButton);
+        settle();
+        compare(pageTitle(), "Remote buttons");
+        mouseClick(app, 10, 10, Qt.BackButton);
+        compare(shell.quits, 2);
     }
 }

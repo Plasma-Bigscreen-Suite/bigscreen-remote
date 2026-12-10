@@ -582,9 +582,11 @@ UI (installed with Qt, or on `QML_IMPORT_PATH`, which it passes on):
   message page, and that OK and Back close it.
 - the self-test: `qml6 ui/Main.qml -- --self-test` exits 0 when the pages load and 1 when not.
 
-`sh scripts/test-ui-integration.sh` drives the app with keys through the real `Backend.qml` and
-D-Bus to the real settings service (`tests/fixtures/settings_service.py`) on a copy of the
-example config, then checks that the changes are in the file and the rest of it is kept. It also
+`sh scripts/test-ui-integration.sh` drives the app with keys and the mouse through the real
+`Backend.qml` and D-Bus to the real settings service (`tests/fixtures/settings_service.py`) on a
+copy of the example config, then checks that the changes are in the file and the rest of it is
+kept. Then it opens the app as the tile does (`bigscreen-remote settings`) with Bigscreen UI
+hidden: it must show its message, and open its pages once the suite's private build is there. It also
 needs `org.kde.plasma.workspace.dbus` and a Python with `dbus-next` and this package (`PYTHON`).
 
 `sh scripts/ui-shots.sh OUT [WIDTHxHEIGHT] [UI_DIR]` draws every page `--page` reaches against the
