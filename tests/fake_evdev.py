@@ -7,6 +7,11 @@ from types import SimpleNamespace
 EV_SYN, EV_KEY, EV_REL = 0, 1, 2
 
 
+class UInputError(Exception):
+    """Like python-evdev's: raised, not an OSError, when /dev/uinput is missing or not
+    writable, or when a virtual device's name is too long."""
+
+
 class FakeInputDevice:
     def __init__(self, path, name, vendor=0x1915, product=0x1025, capabilities=None):
         self.path = path
@@ -52,6 +57,7 @@ class FakeInputDevice:
 class FakeEvdev:
     def __init__(self):
         self.ecodes = SimpleNamespace(EV_SYN=EV_SYN, EV_KEY=EV_KEY, EV_REL=EV_REL)
+        self.UInputError = UInputError
         self.nodes: dict[str, FakeInputDevice] = {}
         self.open_errors: dict[str, Exception] = {}
         self.uinputs: list = []

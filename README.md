@@ -142,6 +142,12 @@ when = [
 
 It refuses, and says why, when `[state.glance]` in the file reads another property, and when the
 button already has an entry written by hand for a passive overlay (change that one in the file).
+On Back it goes after the entries of "Back closes the assistant" (see "Back", below).
+
+A `when` entry is either an action (`tap`, `hold`, `double`, `inherit` ...) or `normal = true`,
+never both: `normal = true` with any of `tap`, `hold`, `double`, `repeat`, `press`, `release` or
+`inherit` is rejected with that message. Both kinds can be on one button, the first that holds
+wins.
 
 Add your own ready-made actions in `~/.config/bigscreen-remote/presets.toml`:
 
@@ -408,10 +414,74 @@ default: it is in `config/config.example.toml` as comments.
 The wake rule comes first: a press that wakes the TV or brings it back to the PC is swallowed
 before any binding, `when` included.
 
-Back needs no entry: while Glance shows something interactive or full screen it has the keyboard,
-the remote's Back key reaches it like any other key, and Glance closes what it shows. That changes
-only if Back has been made a button here; then give that button a `when` entry that sends
-`{ keys = ["KEY_BACK"] }` for those states.
+An entry may say `normal = true` instead of an action: while it holds, the key does what it
+normally does (it is passed on, pressed and released as on the remote), and the entries after it
+are not tried. `normal = true` takes no `tap`, `hold` or `repeat`.
+
+Besides the `[state.NAME]` tables there is one state built in, with no table: `previous_app`,
+`true` while the Bigscreen home screen is in front and the application that was in front before
+it is still open, otherwise `false` (see "Back"). A `[state.previous_app]` table written in the
+file comes first, so a file that used that name before keeps its meaning.
+
+### Back
+
+Back does one thing per press, and the first row that applies wins:
+
+| | When | Back |
+| --- | --- | --- |
+| 1 | A Glance card or menu has the keyboard (Glance's `State` is `interactive` or `fullscreen`) | The key as normal: Glance closes its own card or menu, and nothing else happens |
+| 2 | The assistant is on screen (Assist's `Presented` is `true`) | Assist's `back` command (it makes the answer small, or puts the assistant away); the key is not passed on |
+| 3 | The home screen is in front, opened over an app that is still open | That app comes back; the key is not passed on |
+| 4 | Otherwise | The key as normal (on the home screen alone: its own Back, the home menu) |
+
+So closing a card never also dismisses the assistant or reaches the app underneath, and Back on
+the assistant never reaches the app either. In Remote Settings it is one switch: **Back closes the
+assistant**, at the end of the button list. It writes exactly this into `config.toml`:
+
+```toml
+[state.glance]
+service = "org.bigscreen.Glance"
+path = "/org/bigscreen/Glance"
+interface = "org.bigscreen.Glance"
+property = "State"
+
+[state.assist_presented]
+service = "org.bigscreen.Assist"
+path = "/org/bigscreen/Assist"
+interface = "org.bigscreen.Assist"
+property = "Presented"
+
+[buttons.back]
+key = "KEY_BACK"
+when = [
+    { state = "glance", in = ["interactive", "fullscreen"], normal = true },
+    { state = "assist_presented", equals = "true", tap = { dbus = { service = "org.bigscreen.Assist", path = "/org/bigscreen/Assist", interface = "org.bigscreen.Assist", method = "Execute", args = ['{"id": "{id}", "command": "back"}'] } } },
+    { state = "previous_app", equals = "true", tap = { focus = "previous" } },
+]
+```
+
+- The three entries go at the front of Back's `when` list, before any written by hand, which keep
+  their order; a Back button that already exists keeps its name and its hold. Switching it off
+  removes exactly these entries, and the two state tables unless another button tests them.
+- The switch refuses, and says why, rather than guess: when `[state.glance]` or
+  `[state.assist_presented]` in the file is some other property, when Back already has its own
+  entry for one of these states, or when the entries were changed by hand. The entry of the
+  overlay actions is not such an entry: Back with Hold → "Dismiss the overlay" and this switch go
+  together, in either order. The three rows come first, so with the assistant on screen, or on
+  the home screen with an app to go back to, a press of Back (held or not) does that row's one
+  thing; with only a small overlay on screen, holding Back dismisses it and a short Back is Back.
+  Switching the routing off keeps the overlay action and `[state.glance]`.
+- A missing Glance or Assist, or one too old to have `Presented`, is a state that is not known:
+  the row does not apply and Back is as before. Reading a state never starts its service; Assist's
+  `back` command can (D-Bus activation), as any `dbus` action can.
+- Row 3 needs the KWin script (it reports which window is in front): the home screen is Plasma's
+  desktop window, and an app is a window the home screen's task list shows, never an overlay. The
+  remote remembers, in memory only, the last app that was in front, and forgets it when that
+  window closes, when the session is locked, when KWin restarts and when the daemon restarts.
+  `{ focus = "previous" }` has KWin bring that window back (also "Go back to the previous app" in
+  the ready-made list). Without KWin's reports `previous_app` is never `true`.
+- What a press does is decided as Back goes down. A Back passed on as the key is released exactly
+  once, also when a card opens or closes while it is held.
 
 ### Wake
 
@@ -431,6 +501,8 @@ Session bus, name `org.bigscreen.Remote`, object `/org/bigscreen/Remote`, interf
 | `SendCec(s frame)` | method | One raw frame, such as `1f:82:10:00` |
 | `Reload()` → `s` | method | Reload the config; returns the problems found, or an empty string |
 | `ReportActiveApp(s appId)` | method | Used by the daemon's own KWin script |
+| `ReportActiveWindow(s windowId, s kind)`, `ReportWindowClosed(s windowId)` | method | Used by the daemon's own KWin script: KWin's ID of the window in front and whether it is the home screen (`launcher`), an app (`app`) or something else |
+| `PreviousWindow() → s` | method | Used by the daemon's own KWin script for `{ focus = "previous" }`: the window to bring back, or empty |
 | `TvPower` | property | `on`, `standby` or `unknown` |
 | `ActiveSource` | property | `self`, `other` or `unknown` |
 | `CecConnected` | property | Whether the adapter is open |

@@ -158,7 +158,9 @@ class Daemon:
             sink=self.io,
             tv=self.tv,
             apps=self.apps,
-            actions=ActionRunner(sink=self.io, tv=self.tv, commands=self.commands, bus=self.calls),
+            actions=ActionRunner(
+                sink=self.io, tv=self.tv, commands=self.commands, bus=self.calls, windows=self.apps
+            ),
             clock=AsyncioClock(),
             states=self.states,
         )

@@ -11,7 +11,7 @@ from typing import Any
 
 from . import busnames, keycodes
 from .cec.frames import Frame, FrameError
-from .ports import BusCaller, CommandRunner, KeySink, TvPort
+from .ports import BusCaller, CommandRunner, KeySink, TvPort, WindowPort
 
 log = logging.getLogger(__name__)
 
@@ -69,7 +69,15 @@ class NothingSpec:
     """The button is taken and does nothing."""
 
 
-ActionSpec = KeysSpec | CommandSpec | CecSpec | DbusSpec | NothingSpec
+@dataclass(frozen=True)
+class FocusSpec:
+    """Bring an application back to the front. `which` is "previous": the one that was in front
+    before the home screen."""
+
+    which: str
+
+
+ActionSpec = KeysSpec | CommandSpec | CecSpec | DbusSpec | NothingSpec | FocusSpec
 
 Parser = Callable[[Mapping[str, Any], str], Any]
 Runner = Callable[["ActionRunner", Any, str], None]
@@ -203,6 +211,12 @@ def _parse_nothing(table: Mapping[str, Any], path: str) -> NothingSpec:
     return NothingSpec()
 
 
+def _parse_focus(table: Mapping[str, Any], path: str) -> FocusSpec:
+    if not isinstance(table["focus"], str) or table["focus"] != "previous":
+        raise ActionError(f'{path}: focus must be "previous"')
+    return FocusSpec("previous")
+
+
 class ActionRunner:
     """Carries out actions. A failing action is logged and never raises."""
 
@@ -213,12 +227,14 @@ class ActionRunner:
         tv: TvPort,
         commands: CommandRunner,
         bus: BusCaller | None = None,
+        windows: WindowPort | None = None,
         new_id: Callable[[], str] = lambda: str(uuid.uuid4()),
     ) -> None:
         self.sink = sink
         self.tv = tv
         self.commands = commands
         self.bus = bus
+        self.windows = windows
         self.new_id = new_id
         # Set while a quiet action runs (see `run`).
         self.quiet = False
@@ -276,8 +292,14 @@ def _run_dbus(runner: ActionRunner, spec: DbusSpec, owner: str) -> None:
         )
 
 
+def _run_focus(runner: ActionRunner, spec: FocusSpec, owner: str) -> None:
+    if runner.windows is None or not runner.windows.focus_previous():
+        log.warning("Button %s: cannot bring back the previous app: KWin is not reachable", owner)
+
+
 register("keys", KeysSpec, parse=_parse_keys, run=_run_keys)
 register("command", CommandSpec, parse=_parse_command, run=_run_command, options=frozenset({"timeout_s"}))
 register("cec", CecSpec, parse=_parse_cec, run=_run_cec)
 register("dbus", DbusSpec, parse=_parse_dbus, run=_run_dbus)
 register("nothing", NothingSpec, parse=_parse_nothing, run=lambda runner, spec, owner: None)
+register("focus", FocusSpec, parse=_parse_focus, run=_run_focus)

@@ -101,6 +101,37 @@ Before starting: Remote Settings, About, shows a version newer than 0.4.1, and
 12. Remote Settings shows the new groups Assistant, Overlays and Screensaver in the ready-made
     list, and the button page of step 10 can be left with Back.
 
+## Back: still to do on the TV, with the owner present
+
+Done without hardware: every row of README "Back" in the router with fake states
+(`tests/unit/test_router_back.py`); the switch in the settings app (`tests/unit/test_settings_back.py`);
+the daemon end to end with stand-in Assist and Glance on a stand-in bus
+(`tests/component/test_daemon.py`); on a private bus, Assist's `Presented` flipping through
+`PropertiesChanged` and the next Back following it, and following the state never starting
+Assist (`tests/component/test_back_bus.py`). The KWin scripts were run in a nested
+`kwin_wayland --virtual` on the TV with private folders and bus, with a layer-shell window of
+scope `desktop` standing in for the home screen: the app window is reported as `app`, the
+desktop window as `launcher` once the app is minimized, an exclusive overlay as `other`,
+`focus-previous.js` brings the minimized app back, and a closed window is reported. Not checked:
+that Plasma Bigscreen's own home screen is reported as `launcher`.
+
+Before starting: Assist with `Presented` and the `back` command installed, Remote Settings →
+**Back closes the assistant** switched on (the row says On), and
+`journalctl --user -u bigscreen-remote -f` open over SSH.
+
+1. Open a card in Glance (for example a camera, expanded), with the assistant also on screen.
+   Back: the card closes to its small overlay; the assistant stays. The log has no `Button back`
+   line.
+2. With only the assistant's answer on screen: Back makes it small or puts it away (the log says
+   `Button back: press`); the app underneath has the focus and did not get a Back (a video keeps
+   playing, a menu stays where it was).
+3. In an app (Kodi, a browser), press Home, then Back: the same app comes back, where it was.
+4. Close every app, go to the home screen, Back: the home screen does what it does without the
+   remote (it opens its menu). Same after locking and unlocking the session with an app minimized.
+5. `systemctl --user stop plasma-assist.service`, then Back in an app: the app gets Back as normal.
+6. Switch it off again in Remote Settings: `config.toml` has no `[state.assist_presented]` and no
+   `when` on Back (unless written by hand), and Back is the plain key everywhere.
+
 ## Press twice: still to do on the TV, with the owner present
 
 Done without hardware: the router's double tap with a fake clock (`tests/unit/test_router_double.py`),
@@ -169,3 +200,15 @@ its own, such as the lights button (press: next mode, hold: off).
    does what it does with nothing on screen, and Glance is not started by it.
 9. Each of steps 1 to 7 → **As normal** takes it off again; `config.toml` then has no
    `inherit = true` entry left, and `[state.glance]` stays.
+
+### Back with both: the overlay action and "Back closes the assistant"
+
+Done without hardware: `tests/unit/test_combined_when.py` (the settings app in either order, and
+the router on what they write). On the TV, after steps 7 above and the Back section's setup:
+
+1. `config.toml` has Back's three routing entries first and the overlay entry after them.
+2. Camera up, assistant not on screen, an app in front: hold Back, the camera goes; a short Back
+   reaches the app.
+3. Camera up and the assistant's answer on screen: Back (short or held) does the assistant's back
+   only; the camera stays.
+4. Switch "Back closes the assistant" off: holding Back with the camera up still dismisses it.
