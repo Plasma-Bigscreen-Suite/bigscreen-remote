@@ -72,6 +72,21 @@ TestCase {
         wait(50);
     }
 
+    // --page, for pictures and checks without a person at the TV: the page asked for is opened,
+    // as before, and Back still leads to the first page.
+    function test_start_page_opens_that_page() {
+        const started = createTemporaryObject(shellComponent, testCase, { startPage: "timing" });
+        const other = createTemporaryObject(appComponent, testCase, { shell: started });
+        other.forceActiveFocus();
+        const stack = other.children.find(child => child.depth !== undefined);
+        tryCompare(stack, "depth", 2, 3000);
+        tryCompare(stack, "busy", false);
+        compare(stack.currentItem.title, "Timing");
+        keyClick(Qt.Key_Escape);
+        tryCompare(stack, "depth", 1);
+        compare(started.quits, 0);
+    }
+
     // T1
     function test_opens_on_the_first_button_with_the_focus() {
         compare(view().depth, 1);

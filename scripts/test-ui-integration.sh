@@ -45,6 +45,26 @@ done
 [ -n "$module" ] || { echo "KDE Bigscreen UI not found" >&2; exit 1; }
 config=$XDG_CONFIG_HOME/bigscreen-remote
 cp "$here/config/config.example.toml" "$config/config.toml"
+# Two buttons whose rows cannot be used here: one on a navigation key, one with a `when` list.
+cat >> "$config/config.toml" <<'TOML'
+
+[state.glance]
+service = "org.bigscreen.Glance"
+path = "/org/bigscreen/Glance"
+interface = "org.bigscreen.Glance"
+property = "State"
+
+[buttons.info]
+key = "KEY_INFO"
+global = { tap = { cec = "mute" } }
+when = [
+    { state = "glance", equals = "passive", tap = { cec = "volup" } },
+]
+
+[buttons.ok]
+key = "KEY_ENTER"
+global = { hold = { cec = "mute" } }
+TOML
 cp "$config/config.toml" "$work/original.toml"
 printf '[Desktop Entry]\nType=Application\nName=Kodi\n' > "$XDG_DATA_HOME/applications/kodi.desktop"
 

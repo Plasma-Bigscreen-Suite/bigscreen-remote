@@ -170,4 +170,36 @@ TestCase {
         mouseClick(app, 10, 10, Qt.BackButton);
         compare(shell.quits, 2);
     }
+
+    // Rows that cannot be used are reached, highlighted and drawn at half strength; OK, Select and
+    // a click do nothing on them. Nothing here changes the config either.
+    function test_5_rows_that_cannot_be_used() {
+        compare(pageTitle(), "Remote buttons");
+        compare(row("Timing").Accessible.name, "Timing");
+        compare(row("Timing").Accessible.role, Accessible.Button);
+        choose("ok");
+        compare(pageTitle(), "ok");
+        const press = focusedRow();
+        compare(press.entry.title, "Press");
+        compare(press.usable, false);
+        verify(press.current);
+        compare(press.background.opacity, 0.5);
+        compare(press.contentItem.opacity, 0.5);
+        keyClick(Qt.Key_Return);
+        keyClick(Qt.Key_Select);
+        mouseClick(press);
+        settle();
+        compare(pageTitle(), "ok");
+        compare(view().depth, 2);
+        keyClick(Qt.Key_Escape);
+        settle();
+        choose("info");
+        choose("1 action set in the file");
+        compare(pageTitle(), "info");
+        compare(focusedRow().usable, false);
+        keyClick(Qt.Key_Escape);
+        settle();
+        compare(pageTitle(), "Remote buttons");
+        compare(shell.backend.problem, "");
+    }
 }
