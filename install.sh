@@ -109,6 +109,22 @@ X-KDE-FormFactors=mediacenter
 EOF
 command -v qml6 >/dev/null 2>&1 ||
     echo "Warning: qml6 is not installed, so the Remote Settings app will not open." >&2
+# The app's pages need KDE Bigscreen UI (org.kde.bigscreen.ui). Look where Qt and the app's tile
+# look: Qt's own QML folder, QML_IMPORT_PATH, and the suite's private build.
+bigscreen_ui=
+qt_qml=$(qtpaths6 --query QT_INSTALL_QML 2>/dev/null || true)
+old_ifs=$IFS
+IFS=:
+for folder in $qt_qml ${QML_IMPORT_PATH:-} \
+              "${XDG_DATA_HOME:-$HOME/.local/share}"/bigscreen-suite/bigscreen-ui/lib*/*/qml \
+              "${XDG_DATA_HOME:-$HOME/.local/share}"/bigscreen-suite/bigscreen-ui/lib*/qml; do
+    [ -n "$folder" ] && [ -f "$folder/org/kde/bigscreen/ui/qmldir" ] && bigscreen_ui=$folder
+done
+IFS=$old_ifs
+[ -n "$bigscreen_ui" ] || {
+    echo "Warning: KDE Bigscreen UI (org.kde.bigscreen.ui) is not installed, so the Remote Settings" >&2
+    echo "app will show only a message. The remote itself keeps working. To see what to install," >&2
+    echo "run: bigscreen-suite doctor" >&2; }
 
 # Only one program can hold the CEC adapter, and Bigscreen's input handler opens it whatever its
 # settings say. This drop-in makes its unit skip starting for as long as Bigscreen Remote is

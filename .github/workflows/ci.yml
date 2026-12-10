@@ -31,20 +31,21 @@ jobs:
       unit: tests/unit
       component: tests/component
 
+  # The settings app's Qt Quick tests. They need Qt 6.11 or newer and KDE Bigscreen UI, which
+  # scripts/ci-ui-setup.sh builds at the suite's pinned commit. The service's job (ci) above
+  # has no Qt Quick, Kirigami or Bigscreen UI: the daemon must not need them.
   ui:
     permissions:
       contents: read
     uses: shreyasajj/ci/.github/workflows/cpp.yml@latest
     with:
       name: ui
-      container: ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
-      setup: >-
-        apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends
-        dbus-daemon qt6-declarative-dev-tools qml6-module-qttest qml6-module-qtquick
-        qml6-module-qtquick-window qml6-module-qtquick-controls qml6-module-qtquick-templates
-        qml6-module-qtqml qml6-module-qtqml-models qml6-module-qtqml-workerscript
-        libgl1-mesa-dri libegl1
-      component: sh scripts/test-ui.sh -o "$CI_RESULTS_DIR/ui.xml",junitxml
+      container: fedora:45@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
+      bootstrap: dnf -y -q install git python3 bash
+      setup: sh scripts/ci-ui-setup.sh
+      component: sh scripts/test-ui.sh "$CI_RESULTS_DIR"
+      integration: sh scripts/test-ui-integration.sh "$CI_RESULTS_DIR"
+      timeout-minutes: 45
 
   report:
     needs: [ci, ui]

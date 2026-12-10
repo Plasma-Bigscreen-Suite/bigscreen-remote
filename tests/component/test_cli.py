@@ -1,4 +1,5 @@
 import asyncio
+import os
 import runpy
 from pathlib import Path
 from types import SimpleNamespace
@@ -185,6 +186,8 @@ class _Settings:
         from bigscreen_remote import settings_app
 
         self.main = tmp_path / "ui" / "Main.qml"
+        monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+        monkeypatch.delenv("QML_IMPORT_PATH", raising=False)
         self.bus = SimpleNamespace(disconnected=False)
         self.bus.disconnect = lambda: setattr(self.bus, "disconnected", True)
         self.started: list[tuple[str, list[str]]] = []
@@ -212,6 +215,23 @@ def test_settings_starts_the_app_when_it_is_not_open(monkeypatch, tmp_path):
     rig = _Settings(monkeypatch, tmp_path, [])
     assert cli.main(["settings"]) == 0
     assert rig.started == [("qml6", ["qml6", str(rig.main)])]
+
+
+def test_settings_finds_a_private_build_of_bigscreen_ui(monkeypatch, tmp_path):
+    rig = _Settings(monkeypatch, tmp_path, [])
+    qml = tmp_path / "data" / "bigscreen-suite" / "bigscreen-ui" / "lib" / "aarch64-linux-gnu" / "qml"
+    (qml / "org" / "kde" / "bigscreen" / "ui").mkdir(parents=True)
+    (qml / "org" / "kde" / "bigscreen" / "ui" / "qmldir").write_text("module org.kde.bigscreen.ui\n")
+    assert cli.main(["settings"]) == 0
+    assert rig.started == [("qml6", ["qml6", str(rig.main)])]
+    assert os.environ["QML_IMPORT_PATH"] == str(qml)
+
+
+def test_settings_leaves_the_import_path_without_a_private_build(monkeypatch, tmp_path):
+    _Settings(monkeypatch, tmp_path, [])
+    monkeypatch.setenv("QML_IMPORT_PATH", "/opt/qml")
+    assert cli.main(["settings"]) == 0
+    assert os.environ["QML_IMPORT_PATH"] == "/opt/qml"
 
 
 def test_settings_brings_back_the_copy_that_is_open(monkeypatch, tmp_path):

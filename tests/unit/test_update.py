@@ -145,7 +145,8 @@ def test_every_address_names_the_repository_where_it_is_now():
     one_line = f"curl -fsSL https://github.com/{REPOSITORY}/releases/latest/download/get.sh | sh"
     assert one_line in get
     assert f"api.github.com/repos/{REPOSITORY}/releases/latest" in (ROOT / "ui" / "Backend.qml").read_text()
-    assert one_line in (ROOT / "ui" / "Main.qml").read_text()
+    # The About page, in the app's pages.
+    assert one_line in (ROOT / "ui" / "App.qml").read_text()
     assert one_line in (ROOT / "README.md").read_text()
-    for path in ("get.sh", "src/bigscreen_remote/update.py", "ui/Backend.qml", "ui/Main.qml"):
+    for path in ("get.sh", "src/bigscreen_remote/update.py", "ui/Backend.qml", "ui/Main.qml", "ui/App.qml"):
         assert "shreyasajj" not in (ROOT / path).read_text(), path

@@ -24,6 +24,14 @@ keyboard.
 - A USB CEC adapter and `cec-client` (package `cec-utils`), for volume and wake.
 - Your user in the `input` group and able to write `/dev/uinput`. `install.sh` checks both and
   prints the fix. Nothing runs as root.
+- For the Remote Settings app only (the daemon needs none of these): `qml6`, Qt 6.11 or newer,
+  Kirigami, KColorScheme and [KDE Bigscreen UI](https://invent.kde.org/libraries/bigscreen-ui)
+  (`org.kde.bigscreen.ui`), at the commit the suite pins (`ef7d939`, version 0.1.0). Plasma
+  Bigscreen already has Kirigami and KColorScheme. Bigscreen UI comes from the distribution's
+  package where there is one, from a build installed with Qt, or from a private build in
+  `~/.local/share/bigscreen-suite/bigscreen-ui`, which the app's tile finds by itself.
+  `bigscreen-suite doctor` says which is missing and how to get it. Without it the app opens on a
+  page that says so, and `install.sh` warns; the remote keeps working either way.
 
 ## Install
 
@@ -561,12 +569,29 @@ faked in the tests. See [AGENTS.md](AGENTS.md) for the rules and layout, and
 
 ### Settings app checks
 
-`sh scripts/test-ui.sh` runs the settings app's text editor page (`ui/TextPage.qml`) with Qt Quick
-Test, offscreen, against a fake backend, with a private home, private XDG directories and a private
-session bus. It checks that Return, Enter, Space and Select on Save each save once, that Up and Down
-move between the text field and Save, that Back cancels, and that both controls carry accessible
-names. It needs `qmltestrunner`, Qt Quick Test and Qt Quick Controls; CI runs it in the `ui` job.
-It opens no input device and does not talk to the installed daemon.
+`sh scripts/test-ui.sh` runs the settings app's Qt Quick tests offscreen, with a private home,
+private XDG directories and a private session bus; it opens no input device and does not talk to
+the installed daemon. It needs `qmltestrunner`, Qt Quick Test, Qt Quick Controls and KDE Bigscreen
+UI (installed with Qt, or on `QML_IMPORT_PATH`, which it passes on):
+
+- `tests/qml`: the list rows (focus, arrows, Return, Enter, Select and Space each choose once and
+  on release, disabled rows, clicks, accessible names), the pages and Back (Back and Escape leave
+  one page, quit on the first, are ignored during the page change; the mouse's Back button), and
+  the text page (typing, Save, Back).
+- `tests/qml-missing`: the window with Bigscreen UI hidden by `tests/fixtures/qml-shadow`: the
+  message page, and that OK and Back close it.
+- the self-test: `qml6 ui/Main.qml -- --self-test` exits 0 when the pages load and 1 when not.
+
+`sh scripts/test-ui-integration.sh` drives the app with keys through the real `Backend.qml` and
+D-Bus to the real settings service (`tests/fixtures/settings_service.py`) on a copy of the
+example config, then checks that the changes are in the file and the rest of it is kept. It also
+needs `org.kde.plasma.workspace.dbus` and a Python with `dbus-next` and this package (`PYTHON`).
+
+`sh scripts/ui-shots.sh OUT [WIDTHxHEIGHT] [UI_DIR]` draws every page `--page` reaches against the
+same service, to compare one checkout's pages with another's.
+
+CI runs the first two in the `ui` job, in a Fedora container where `scripts/ci-ui-setup.sh`
+builds Bigscreen UI at the pinned commit.
 
 ## License
 

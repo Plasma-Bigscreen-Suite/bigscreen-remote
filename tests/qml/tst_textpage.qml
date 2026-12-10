@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import org.kde.bigscreen.ui as BigscreenUI
 import "../../ui" as UI
 
 TestCase {
@@ -29,6 +30,14 @@ TestCase {
         function goBack() { testCase.backs += 1; }
     }
 
+    // Stands in for the stack view around a page: Back is the stack's, not the page's.
+    FocusScope {
+        id: harness
+        anchors.fill: parent
+        focus: true
+        BigscreenUI.BackHandler.onActivated: fakeApp.goBack()
+    }
+
     Component {
         id: editor
         UI.TextPage {
@@ -55,7 +64,7 @@ TestCase {
     }
 
     function open(value) {
-        page = createTemporaryObject(editor, testCase, {value: value});
+        page = createTemporaryObject(editor, harness, {value: value});
         verify(page);
         page.forceActiveFocus();
         wait(30);
@@ -86,6 +95,17 @@ TestCase {
         compare(savedText, "existing arguments");
         compare(save.Accessible.name, "Save");
         compare(save.Accessible.role, Accessible.Button);
+    }
+
+    // OK acts when it is let go, once.
+    function test_save_acts_on_release() {
+        open("existing arguments");
+        const save = findChild(page, "saveText");
+        save.forceActiveFocus();
+        keyPress(Qt.Key_Return);
+        compare(saved, 0);
+        keyRelease(Qt.Key_Return);
+        compare(saved, 1);
     }
 
     function test_navigation_and_cancel() {

@@ -62,7 +62,15 @@ tests/unit       pure logic, with fakes and a fake clock
 tests/component  adapters, the daemon end to end, the installer
 config/         the example config, installed as the default
 systemd/ udev/  the user service unit; a uinput rule for machines that need one
-ui/             the Remote Settings app: QML run by qml6, no rules of its own (outside the coverage gate)
+ui/             the Remote Settings app: QML run by qml6, no rules of its own (outside the coverage gate).
+                Main.qml (Qt Quick only: window, palette, backend; a message page when KDE Bigscreen
+                UI is missing) loads App.qml (the pages, on org.kde.bigscreen.ui). Back, OK and the
+                page stack are the library's (BackHandler, Button, ButtonDelegate, StackView); the
+                look is the app's own. Add no Keys handler for Return, Enter, Select, Space, Escape
+                or Back to them: the library already handles those, and a second handler acts twice.
+tests/qml tests/qml-missing tests/qml-integration  the app's Qt Quick tests (scripts/test-ui.sh,
+                scripts/test-ui-integration.sh); tests/fixtures/settings_service.py serves the
+                real settings interface on a private bus for them and for scripts/ui-shots.sh
 contrib/lights  the house's ambient-light script (outside the package and the coverage gate)
 scripts/        capture-cec.sh (record cec-client output), smoke-tv.sh (inspect a live install),
                 release-files.sh (the release job: install files, get.sh and SHA256SUMS)
@@ -147,7 +155,9 @@ systemd skips it. `uninstall.sh` removes the drop-in. The cost is Bigscreen's ga
 - The Remote Settings app (`ui/`) has only been rendered off-screen on the TV
   (`qml6 Main.qml -- --shot FILE --page lights|button:NAME[:ROW]|action:NAME[:SLOT]|overlay:NAME[:SLOT]|add`). Nobody has driven
   it with the remote yet: focus movement, the on-screen keyboard in the text pages, and what
-  key the remote's Back button sends to Qt are unchecked.
+  key the remote's Back button sends to Qt are unchecked. Since it uses KDE Bigscreen UI, OK acts
+  when it is let go, a held OK or Back acts once, Back during the 140 ms page fade is ignored, and
+  the mouse's Back button goes back: also unchecked with the real remotes.
 - "Open an app" runs `gtk-launch <desktop id>`, and per-app bindings assume KWin reports that
   same ID for the app's windows. Neither is checked against a real app on the TV.
 

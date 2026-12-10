@@ -1,5 +1,5 @@
 // A full-screen page: a heading, the content in a centred column, and a line of help.
-// Back or Escape leaves it.
+// Back and Escape are the stack view's (App.qml): it leaves the page.
 import QtQuick
 
 FocusScope {
@@ -17,13 +17,6 @@ FocusScope {
     readonly property var hints: {
         const pairs = hint.split(/\s{3,}/).map(part => part.match(/^(\w+): (.+)$/));
         return pairs.every(pair => pair) ? pairs.map(pair => ({ key: pair[1], does: pair[2] })) : [];
-    }
-
-    Keys.onPressed: event => {
-        if (event.key === Qt.Key_Escape || event.key === Qt.Key_Back) {
-            app.goBack();
-            event.accepted = true;
-        }
     }
 
     Item {

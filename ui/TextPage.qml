@@ -1,6 +1,7 @@
 // Asks for one line of text. Save accepts it; so does Enter on the keyboard.
 import QtQuick
 import QtQuick.Controls.Basic as QQC2
+import org.kde.bigscreen.ui as BigscreenUI
 
 Page {
     id: page
@@ -59,25 +60,24 @@ Page {
         }
         // The on-screen keyboard takes OK while the text box is chosen, so saving needs a
         // button of its own that the remote can move to.
-        QQC2.Button {
+        // OK comes from the library's button: Return and Enter through its Enter key handler,
+        // Space and Select through Qt's own button keys. Adding a handler would save twice.
+        BigscreenUI.Button {
             id: saveButton
             objectName: "saveText"
             width: page.app.u * 8
             height: page.app.u * 2.4
+            // The paddings Qt's Basic button had, so the label sits where it did.
+            topPadding: 6
+            bottomPadding: 6
+            leftPadding: 8
+            rightPadding: 8
             text: "Save"
             Accessible.name: text
             Accessible.role: Accessible.Button
             focus: page.value !== ""
             KeyNavigation.up: field
             onClicked: page.save()
-            Keys.onReturnPressed: clicked()
-            Keys.onEnterPressed: clicked()
-            Keys.onPressed: event => {
-                if (event.key === Qt.Key_Select) {
-                    clicked();
-                    event.accepted = true;
-                }
-            }
 
             background: Rectangle {
                 radius: page.app.u * 0.45

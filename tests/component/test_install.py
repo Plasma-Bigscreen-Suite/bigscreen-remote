@@ -26,7 +26,7 @@ class Home:
         for folder in (self.home, self.root, self.stubs):
             folder.mkdir()
         self.uinput.touch()
-        for tool in ("python3", "systemctl", "busctl", "cec-client", "sudo", "qml6"):
+        for tool in ("python3", "systemctl", "busctl", "cec-client", "sudo", "qml6", "qtpaths6"):
             path = self.stubs / tool
             path.write_text((FIXTURES / "stub-tool.sh").read_text())
             path.chmod(0o755)
@@ -606,6 +606,42 @@ def test_install_warns_when_the_app_cannot_run(home):
     result = home.run("install.sh", PATH=f"{home.stubs}:/usr/bin:/bin")
     assert result.returncode == 0
     assert "qml6 is not installed" in result.stderr
+
+
+def bigscreen_ui(qml: Path) -> Path:
+    module = qml / "org" / "kde" / "bigscreen" / "ui"
+    module.mkdir(parents=True)
+    (module / "qmldir").write_text("module org.kde.bigscreen.ui\n")
+    return qml
+
+
+def test_install_warns_when_bigscreen_ui_is_missing(home, tmp_path):
+    result = home.run("install.sh", STUB_QT_QML=str(tmp_path / "qt-qml"))
+    assert result.returncode == 0
+    assert "KDE Bigscreen UI (org.kde.bigscreen.ui) is not installed" in result.stderr
+    assert "The remote itself keeps working" in result.stderr
+    assert "bigscreen-suite doctor" in result.stderr
+    assert "systemctl --user restart bigscreen-remote.service" in home.calls()
+
+
+def test_install_finds_bigscreen_ui_installed_with_qt(home, tmp_path):
+    qml = bigscreen_ui(tmp_path / "qt-qml")
+    result = home.run("install.sh", STUB_QT_QML=str(qml))
+    assert result.returncode == 0
+    assert "Bigscreen UI" not in result.stderr
+
+
+def test_install_finds_a_private_build_of_bigscreen_ui(home):
+    bigscreen_ui(home.home / ".local/share/bigscreen-suite/bigscreen-ui/lib/x86_64-linux-gnu/qml")
+    result = home.run("install.sh")
+    assert result.returncode == 0
+    assert "Bigscreen UI" not in result.stderr
+
+
+def test_install_finds_bigscreen_ui_on_the_import_path(home, tmp_path):
+    qml = bigscreen_ui(tmp_path / "elsewhere")
+    result = home.run("install.sh", QML_IMPORT_PATH=f"/nothing:{qml}")
+    assert "Bigscreen UI" not in result.stderr
 
 
 def test_uninstall_removes_the_settings_app(home):
