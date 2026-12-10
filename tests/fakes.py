@@ -89,8 +89,9 @@ class FakeTv:
 
 
 class FakeApps:
-    def __init__(self, active_app: str | None = None) -> None:
+    def __init__(self, active_app: str | None = None, previous_app: str | None = None) -> None:
         self.active_app = active_app
+        self.previous_app = previous_app
 
 
 class FakeRunner:
