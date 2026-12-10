@@ -12,7 +12,7 @@ from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
-from . import __version__, keycodes, presets
+from . import __version__, back, keycodes, presets
 from .apps import installed
 from .config import ConfigError, Timing, VolumeKeys, parse
 from .presets import Preset
@@ -34,13 +34,51 @@ NAVIGATION_KEYS = frozenset(
         "KEY_ESC",
     }
 )
-SLOTS = ("tap", "hold", "press", "release")
+SLOTS = ("tap", "hold", "press", "release", "double")
 # These two belong to a hold: they run as the button goes down and as it is let go after a hold.
 WITH_HOLD = ("press", "release")
 LIGHTS_DEFAULTS: dict[str, Any] = {"hyperhdr": "", "ledfx": "", "wled": [], "switch_gap_s": 0.15}
 _VOLUME = (("up", "Volume up"), ("down", "Volume down"), ("mute", "Mute"))
-TIMINGS = ("hold_ms", "ramp_delay_ms", "ramp_period_ms")
+TIMINGS = ("hold_ms", "ramp_delay_ms", "ramp_period_ms", "double_ms")
 _AS_NORMAL = {"label": "Works as normal", "preset": "", "value": "", "custom": "", "text": ""}
+
+# The overlay actions: what a button does instead, for one gesture, while Glance shows a small
+# overlay (a camera, a notification) that takes no keys. They are one `when` entry on the button,
+# on the state below, with `inherit = true` so the button keeps the rest of what it does.
+OVERLAY_STATE = "glance"
+GLANCE_STATE = {
+    "service": "org.bigscreen.Glance",
+    "path": "/org/bigscreen/Glance",
+    "interface": "org.bigscreen.Glance",
+    "property": "State",
+}
+OVERLAY_ACTIONS = {"dismiss": "Dismiss the overlay", "expand": "Expand the overlay"}
+OVERLAY_SLOTS = ("tap", "double", "hold")
+_OVERLAY_TEST = {"state": OVERLAY_STATE, "equals": "passive", "inherit": True}
+
+
+def overlay_action(command: str) -> dict[str, Any]:
+    """Glance's `command` for the overlay on screen, as a dbus action."""
+    request = f'{{"id": "{{id}}", "command": "{command}"}}'
+    target = {key: GLANCE_STATE[key] for key in ("service", "path", "interface")}
+    return {"dbus": {**target, "method": "Execute", "args": [request]}}
+
+
+def _overlay_of(action: Any) -> str:
+    """The overlay action `action` is, or ""."""
+    return next((name for name in OVERLAY_ACTIONS if action == overlay_action(name)), "")
+
+
+def _is_overlay_entry(entry: Any) -> bool:
+    """Whether `entry` of a `when` list is the one this app writes for the overlay actions."""
+    if not isinstance(entry, Mapping) or any(entry.get(key) != value for key, value in _OVERLAY_TEST.items()):
+        return False
+    slots = [key for key in entry if key not in _OVERLAY_TEST]
+    return bool(slots) and all(slot in OVERLAY_SLOTS and _overlay_of(entry[slot]) for slot in slots)
+
+
+def _overlay_index(when: list[Any]) -> int | None:
+    return next((index for index, entry in enumerate(when) if _is_overlay_entry(entry)), None)
 
 
 class _Refused(ValueError):
@@ -115,10 +153,12 @@ class Settings:
             "active_app": self.active_app() or "",
             "buttons": buttons,
             "presets": [{"id": p.id, "name": p.name, "group": p.group, "ask": p.ask} for p in known],
+            "overlay_actions": [{"id": name, "name": label} for name, label in OVERLAY_ACTIONS.items()],
             "apps": [{"id": app.id, "name": app.name} for app in apps],
             "keys": sorted(keycodes.CODES),
             "timing": {name: timing.get(name, getattr(defaults, name)) for name in TIMINGS},
             "lights": self._lights(),
+            "back_routing": _back_routing(data),
         }
 
     def _read(self) -> tuple[str, dict[str, Any], str]:
@@ -144,6 +184,9 @@ class Settings:
     ) -> dict[str, Any]:
         key = table["key"] if isinstance(table.get("key"), str) else ""
         locked = "navigation" if key in NAVIGATION_KEYS else ""
+        when = table["when"] if isinstance(table.get("when"), list) else []
+        index = _overlay_index(when)
+        entry = when[index] if index is not None else {}
 
         def scope(scope_id: str, title: str, binding: Any) -> dict[str, Any]:
             binding = _table(binding)
@@ -172,7 +215,13 @@ class Settings:
             "mode": mode,
             "scopes": scopes,
             # How many state-dependent actions the file sets for it; the app does not edit them.
-            "when": len(table["when"]) if isinstance(table.get("when"), list) else 0,
+            "when": len(when) - (index is not None),
+            "overlay": {
+                slot: {"id": name, "label": OVERLAY_ACTIONS[name]}
+                if (name := _overlay_of(entry.get(slot)))
+                else None
+                for slot in OVERLAY_SLOTS
+            },
         }
 
     def _lights(self) -> dict[str, Any]:
@@ -200,6 +249,12 @@ class Settings:
                 return error
             if command["op"] == "set_timing":
                 self._set_timing(command, data)
+                return self._save(data)
+            if command["op"] == "set_back_routing":
+                _set_back_routing(command.get("enabled"), data)
+                return self._save(data)
+            if command["op"] == "set_overlay":
+                self._set_overlay(command, data)
                 return self._save(data)
             buttons = data["buttons"] = _table(data.get("buttons"))
             handler(command, buttons, _volume_keys(data))
@@ -237,7 +292,7 @@ class Settings:
         if not name.strip():
             raise _Refused("button: give the button a name")
         if slot not in SLOTS:
-            raise _Refused('slot: must be "tap", "hold", "press" or "release"')
+            raise _Refused('slot: must be "tap", "hold", "press", "release" or "double"')
         app = scope.removeprefix("app:")
         if scope not in ("global", "default") and (not scope.startswith("app:") or not app.strip()):
             raise _Refused('scope: must be "global", "default" or "app:" and an app ID')
@@ -255,8 +310,7 @@ class Settings:
             raise _Refused(f'"{name}" does the same in every app; switch it to "different per app" first')
         if "global" not in table and scope == "global":
             raise _Refused(f'"{name}" is different per app; switch it to "same in every app" first')
-        if key in NAVIGATION_KEYS and slot == "tap":
-            raise _Refused("the plain press of this button cannot be changed; set what holding it does")
+        _navigation_allows(key, slot)
 
         if scope == "global":
             binding = table["global"] = _table(table.get("global"))
@@ -269,6 +323,8 @@ class Settings:
             binding.pop(slot, None)
         else:
             binding[slot] = action
+        if "double" in binding:
+            binding.pop("repeat", None)
         if "hold" in binding:
             binding.pop("repeat", None)
         elif action is not None and slot in WITH_HOLD:
@@ -382,10 +438,77 @@ class Settings:
     ) -> None:
         """Present so the command is known; `apply` handles it, as it does not touch the config."""
 
+    def _op_set_overlay(
+        self, command: Mapping[str, Any], buttons: dict[str, Any], volume: Mapping[str, None]
+    ) -> None:
+        """Present so the command is known; `apply` handles it, as it also changes [state]."""
+
+    def _set_overlay(self, command: Mapping[str, Any], data: dict[str, Any]) -> None:
+        """Set or take off the overlay action of one gesture of a button."""
+        name, slot = _field(command, "button"), _field(command, "slot")
+        if not name.strip():
+            raise _Refused("button: give the button a name")
+        if slot not in OVERLAY_SLOTS:
+            raise _Refused('slot: must be "tap", "double" or "hold"')
+        if "action" not in command:
+            raise _Refused("action: is missing")
+        wanted = command["action"]
+        if wanted is not None and wanted not in OVERLAY_ACTIONS:
+            raise _Refused('action: must be "dismiss", "expand" or none')
+        buttons = data["buttons"] = _table(data.get("buttons"))
+        if isinstance(buttons.get(name), Mapping):
+            table = self._existing(buttons, name)
+        elif wanted is None:
+            return
+        else:
+            table = buttons[name] = {"key": self._new_key(command.get("key"), buttons)}
+        if wanted is not None:
+            _navigation_allows(table.get("key"), slot)
+        when = list(table["when"]) if isinstance(table.get("when"), list) else []
+        index = _overlay_index(when)
+        if wanted is not None:
+            for position, entry in enumerate(when):
+                if position != index and _tests_passive(entry):
+                    raise _Refused(
+                        "config.toml already says what this button does while an overlay is on screen; "
+                        "change it there"
+                    )
+            states = data["state"] = _table(data.get("state"))
+            if OVERLAY_STATE not in states:
+                states[OVERLAY_STATE] = dict(GLANCE_STATE)
+            elif states[OVERLAY_STATE] != GLANCE_STATE:
+                raise _Refused(
+                    f"[state.{OVERLAY_STATE}] in config.toml reads something other than Glance's State; "
+                    "rename that table in the file first"
+                )
+        if index is None:
+            if wanted is None:
+                return
+            # After the entries written by hand, so each of them keeps its meaning.
+            when.append(dict(_OVERLAY_TEST))
+            index = len(when) - 1
+        entry = when[index] = dict(when[index])
+        if wanted is None:
+            entry.pop(slot, None)
+        else:
+            entry[slot] = overlay_action(wanted)
+        if not any(slot in entry for slot in OVERLAY_SLOTS):
+            del when[index]
+        if when:
+            table["when"] = when
+        else:
+            table.pop("when", None)
+        _tidy(buttons, name)
+
     def _op_set_timing(
         self, command: Mapping[str, Any], buttons: dict[str, Any], volume: Mapping[str, None]
     ) -> None:
         """Present so the command is known; `apply` handles it, as it is not about a button."""
+
+    def _op_set_back_routing(
+        self, command: Mapping[str, Any], buttons: dict[str, Any], volume: Mapping[str, None]
+    ) -> None:
+        """Present so the command is known; `apply` handles it, as it changes states too."""
 
     @staticmethod
     def _set_timing(command: Mapping[str, Any], data: dict[str, Any]) -> None:
@@ -425,6 +548,107 @@ class Settings:
         return ""
 
 
+def _back_button(buttons: Mapping[str, Any]) -> str | None:
+    """The name of the button on Back, if the file has one."""
+    for name, table in buttons.items():
+        if isinstance(table, Mapping) and table.get("key") == back.KEY:
+            return name
+    return None
+
+
+def _back_problem(data: Mapping[str, Any]) -> str:
+    """Why the switch cannot tell what of Back's routing is its own; "" when it can."""
+    states = _table(data.get("state"))
+    for name, wanted in back.STATES.items():
+        if name in states and states[name] != wanted:
+            owner = wanted["service"].rsplit(".", 1)[-1]
+            return (
+                f"[state.{name}] in config.toml is not {owner}'s {wanted['property']}; rename it there first"
+            )
+    name = _back_button(_table(data.get("buttons")))
+    when = _table(data["buttons"][name]).get("when", []) if name is not None else []
+    if not isinstance(when, list):
+        return "Back's when list in config.toml is not a list; fix it there first"
+    for entry in when:
+        tested = entry.get("state") if isinstance(entry, Mapping) else None
+        # The overlay actions' own entry (passive only) leaves the routing's entries alone: they
+        # come first, and it after them.
+        if tested in back.TESTED and entry not in back.ENTRIES and not _is_overlay_entry(entry):
+            return f"Back already has its own entry for {tested} in config.toml; change it there"
+    ours = [entry for entry in when if entry in back.ENTRIES]
+    if ours and when[: len(back.ENTRIES)] != back.ENTRIES:
+        return "Back's entries in config.toml were changed by hand; change them there"
+    return ""
+
+
+def _back_routing(data: Mapping[str, Any]) -> dict[str, Any]:
+    """Whether Back's routing (README, "Back") is on, and what keeps the switch from working."""
+    problem = _back_problem(data)
+    name = _back_button(_table(data.get("buttons")))
+    when = _table(data["buttons"][name]).get("when") if name is not None else None
+    on = not problem and isinstance(when, list) and when[: len(back.ENTRIES)] == back.ENTRIES
+    return {"enabled": on, "problem": problem}
+
+
+def _set_back_routing(enabled: Any, data: dict[str, Any]) -> None:
+    """Write or remove exactly Back's routing: its `when` entries, at the front of Back's list,
+    and the `[state.NAME]` tables they need. Nothing else in the file changes."""
+    if not isinstance(enabled, bool):
+        raise _Refused("enabled: must be true or false")
+    problem = _back_problem(data)
+    if problem:
+        raise _Refused(problem)
+    if _back_routing(data)["enabled"] == enabled:
+        return
+    buttons = data["buttons"] = _table(data.get("buttons"))
+    states = data["state"] = _table(data.get("state"))
+    name = _back_button(buttons)
+    if enabled:
+        for state, table in back.STATES.items():
+            states.setdefault(state, dict(table))
+        if name is None:
+            name = next(n for n in ("back", "Back button", "Back key") if n not in buttons)
+            buttons[name] = {"key": back.KEY}
+        table = buttons[name] = dict(buttons[name])
+        table["when"] = [*back.ENTRIES, *table.get("when", [])]
+        return
+    table = buttons[name] = dict(buttons[name])
+    rest = table.pop("when")[len(back.ENTRIES) :]
+    if rest:
+        table["when"] = rest
+    elif not any(scope in table for scope in ("global", "apps", "default")):
+        del buttons[name]
+    used = {
+        entry.get("state")
+        for other in buttons.values()
+        if isinstance(other, Mapping) and isinstance(other.get("when"), list)
+        for entry in other["when"]
+        if isinstance(entry, Mapping)
+    }
+    for state in back.STATES:
+        if state not in used:
+            states.pop(state, None)
+    if not states:
+        del data["state"]
+
+
+def _navigation_allows(key: Any, slot: str) -> None:
+    """Refuses what a key that moves around the screen cannot have."""
+    if key in NAVIGATION_KEYS and slot == "tap":
+        raise _Refused("the plain press of this button cannot be changed; set what holding it does")
+    if key in NAVIGATION_KEYS and slot == "double":
+        # Its single press would have to wait to see whether a second one comes.
+        raise _Refused("this button moves around the screen and cannot wait for a second press")
+
+
+def _tests_passive(entry: Any) -> bool:
+    """Whether a `when` entry holds while Glance shows a passive overlay."""
+    if not isinstance(entry, Mapping) or entry.get("state") != OVERLAY_STATE:
+        return False
+    listed = entry.get("in")
+    return entry.get("equals") == "passive" or (isinstance(listed, list) and "passive" in listed)
+
+
 def _volume_keys(data: Mapping[str, Any]) -> dict[str, None]:
     """The key names of volume up, down and mute, in that order."""
     volume = _table(data.get("volume"))
@@ -447,7 +671,7 @@ def _tidy(buttons: dict[str, Any], name: str) -> None:
 
     def empty(binding: Any) -> bool:
         binding = _table(binding)
-        return "hold" not in binding and (navigation or "tap" not in binding)
+        return "hold" not in binding and "double" not in binding and (navigation or "tap" not in binding)
 
     if "global" in table:
         if empty(table["global"]):

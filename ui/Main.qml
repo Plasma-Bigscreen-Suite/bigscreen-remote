@@ -58,16 +58,29 @@ Window {
 
     function summary(button) {
         if (button.mode === "apps")
-            return "Different per app";
+            return ["Different per app", overlaySummary(button)].filter(part => part).join("    ");
         const scope = button.scopes[0];
         const parts = [];
         if (scope.tap)
             parts.push("Press: " + scope.tap.label);
+        if (scope.double)
+            parts.push("Press twice: " + scope.double.label);
         if (scope.hold)
             parts.push("Hold: " + scope.hold.label);
         if (scope.release)
             parts.push("Let go: " + scope.release.label);
+        const overlay = overlaySummary(button);
+        if (overlay)
+            parts.push(overlay);
         return parts.join("    ") || normal(button.role === "volume");
+    }
+
+    readonly property var gestureNames: ({ tap: "press", double: "press twice", hold: "hold" })
+
+    // The overlay actions of a button, in a few words: "Overlay: press twice dismisses".
+    function overlaySummary(button) {
+        const set = ["tap", "double", "hold"].filter(slot => button.overlay && button.overlay[slot]);
+        return set.length ? "Overlay: " + set.map(slot => gestureNames[slot] + " " + (button.overlay[slot].id === "dismiss" ? "dismisses" : "expands")).join(", ") : "";
     }
 
     function confirm(title, detail, yes, proceed) {
@@ -87,8 +100,8 @@ Window {
         backend.apply(command, done);
     }
 
-    function openButton(name, draftKey) {
-        return open(buttonPage, { name: name, draftKey: draftKey });
+    function openButton(name, draftKey, row) {
+        return open(buttonPage, { name: name, draftKey: draftKey, startIndex: row || 0 });
     }
 
     Backend {
@@ -140,6 +153,15 @@ Window {
                     run: () => window.openButton(button.name, button.saved === false ? button.key : "")
                 }));
                 rows.push({ section: "More", title: "Add a button", detail: "Press any button on the remote to set it up", run: () => window.open(capturePage) });
+                // Back's routing (README, "Back"): one switch that writes or removes it in the file.
+                const routing = backend.state.back_routing || { enabled: false, problem: "" };
+                rows.push({
+                    title: "Back closes the assistant",
+                    note: routing.problem ? "Set in the file" : (routing.enabled ? "On" : "Off"),
+                    detail: routing.problem || "Back closes an open card first, then the assistant; on the home screen it goes back to the app you came from",
+                    enabled: !routing.problem,
+                    run: () => window.apply({ op: "set_back_routing", enabled: !routing.enabled })
+                });
                 rows.push({ title: "Timing", detail: "How long a hold is, and how fast the volume moves", run: () => window.open(timingPage) });
                 rows.push({ title: "Lights", detail: "Addresses of HyperHDR, LedFx and WLED", run: () => window.open(lightsPage) });
                 rows.push({
@@ -193,13 +215,17 @@ Window {
                 window.open(actionPage, { button: name, key: key, scope: scope, slot: slot, current: current, returnTo: page });
             }
 
+            function pickOverlay(slot, current) {
+                window.open(overlayPage, { button: name, key: key, slot: slot, current: current, returnTo: page });
+            }
+
             function pickApp(then) {
                 window.open(appsPage, { chosen: then });
             }
 
             entries: {
                 const rows = [];
-                const scopes = button ? button.scopes : [{ scope: "global", title: "In every app", tap: null, hold: null, press: null, release: null }];
+                const scopes = button ? button.scopes : [{ scope: "global", title: "In every app", tap: null, hold: null, press: null, release: null, double: null }];
                 const perApp = button && button.mode === "apps";
                 for (const scope of scopes) {
                     rows.push({
@@ -208,6 +234,12 @@ Window {
                         detail: scope.tap && !navigation ? scope.tap.label : window.normal(volumeKey),
                         enabled: !navigation,
                         run: () => page.pick(scope.scope, "tap", scope.tap)
+                    });
+                    rows.push({
+                        title: "Press twice",
+                        detail: scope.double ? scope.double.label : "Nothing extra",
+                        enabled: !navigation,
+                        run: () => page.pick(scope.scope, "double", scope.double)
                     });
                     rows.push({
                         title: "Hold",
@@ -230,6 +262,27 @@ Window {
                     if (scope.scope.startsWith("app:"))
                         rows.push({ danger: true, title: "Remove " + scope.title, run: () => window.apply({ op: "remove_scope", button: name, scope: scope.scope }) });
                 }
+                // Only while Glance shows a small overlay that takes no keys (the doorbell camera, a
+                // notification); at any other time the button does what is set above.
+                const overlay = button ? button.overlay : { tap: null, double: null, hold: null };
+                rows.push({
+                    section: "While a camera or notification is on screen",
+                    title: "Press",
+                    detail: overlay.tap ? overlay.tap.label : "As above",
+                    enabled: !navigation,
+                    run: () => page.pickOverlay("tap", overlay.tap)
+                });
+                rows.push({
+                    title: "Press twice",
+                    detail: overlay.double ? overlay.double.label : "As above",
+                    enabled: !navigation,
+                    run: () => page.pickOverlay("double", overlay.double)
+                });
+                rows.push({
+                    title: "Hold",
+                    detail: overlay.hold ? overlay.hold.label : "As above",
+                    run: () => page.pickOverlay("hold", overlay.hold)
+                });
                 const first = navigation ? "hold" : "tap";
                 if (perApp || !button)
                     rows.push({
@@ -297,8 +350,8 @@ Window {
             property var current: null
             property var returnTo: null
 
-            readonly property var titles: ({ tap: "When pressed", hold: "When held", press: "As it goes down", release: "When let go after a hold" })
-            readonly property var nothing: ({ tap: "Pressing does nothing of its own", hold: "Holding does nothing of its own", press: "Nothing runs as it goes down", release: "Nothing runs when it is let go" })
+            readonly property var titles: ({ tap: "When pressed", hold: "When held", press: "As it goes down", release: "When let go after a hold", double: "When pressed twice" })
+            readonly property var nothing: ({ tap: "Pressing does nothing of its own", hold: "Holding does nothing of its own", press: "Nothing runs as it goes down", release: "Nothing runs when it is let go", double: "Pressing twice does nothing of its own" })
 
             title: titles[slot]
             // Start on the action that is chosen now.
@@ -347,6 +400,45 @@ Window {
                 rows.push({ title: "Send a CEC command", note: mark("cec"), detail: chosen("cec"), run: () => page.custom("cec", "Send a CEC command", "One of on, standby, as, volup, voldown, mute, or a frame such as: tx 10:36") });
                 if (current)
                     rows.push({ danger: true, title: "Remove this action", detail: nothing[slot], run: () => page.send(null) });
+                return rows;
+            }
+        }
+    }
+
+    // What one gesture does while an overlay is on screen: dismiss it, expand it, or as normal.
+    Component {
+        id: overlayPage
+
+        MenuPage {
+            id: page
+
+            property string button: ""
+            property string key: ""
+            property string slot: "tap"
+            property var current: null
+            property var returnTo: null
+
+            readonly property var titles: ({ tap: "Pressed with an overlay on screen", double: "Pressed twice with an overlay on screen", hold: "Held with an overlay on screen" })
+
+            title: titles[slot]
+            startIndex: current ? Math.max(0, backend.state.overlay_actions.findIndex(action => action.id === current.id)) : 0
+
+            function send(action) {
+                window.apply({ op: "set_overlay", button: button, key: key, slot: slot, action: action }, ok => {
+                    if (ok)
+                        stack.pop(returnTo);
+                });
+            }
+
+            entries: {
+                const rows = backend.state.overlay_actions.map((action, index) => ({
+                    section: index === 0 ? "Glance overlay" : "",
+                    title: action.name,
+                    note: current && current.id === action.id ? "Chosen now" : "",
+                    run: () => page.send(action.id)
+                }));
+                if (current)
+                    rows.push({ danger: true, title: "As normal", detail: "The button does what it does without an overlay", run: () => page.send(null) });
                 return rows;
             }
         }
@@ -609,6 +701,7 @@ Window {
 
             entries: [
                 { section: "Every button", title: "Hold", note: window.seconds(timing.hold_ms), detail: "How long a button is kept down before it counts as held", run: () => page.pick("hold_ms", "Hold", page.range(300, 1500, 100)) },
+                { title: "Press twice", note: window.seconds(timing.double_ms), detail: "How soon the second press has to come. A button with a press-twice action waits this long before a single press counts", run: () => page.pick("double_ms", "Press twice", page.range(200, 600, 50)) },
                 { section: "Volume", title: "Wait before repeating", note: window.seconds(timing.ramp_delay_ms), detail: "How long a volume button is held before the volume keeps moving", run: () => page.pick("ramp_delay_ms", "Wait before repeating", page.range(200, 1000, 100)) },
                 { title: "Repeat every", note: window.seconds(timing.ramp_period_ms), detail: "Longer is slower, and stops sooner after you let go", run: () => page.pick("ramp_period_ms", "Repeat every", page.range(100, 800, 50)) }
             ]
@@ -634,12 +727,12 @@ Window {
         }
     }
 
-    // For checking the app without a person at the TV: --page lights|timing|about|button:NAME|action:NAME|add, --shot FILE.
+    // For checking the app without a person at the TV: --page lights|timing|about|button:NAME[:ROW]|action:NAME[:SLOT]|overlay:NAME[:SLOT]|add, --shot FILE.
     Timer {
         interval: 700
         running: window.startPage !== ""
         onTriggered: {
-            const [kind, name] = window.startPage.split(":");
+            const [kind, name, slot] = window.startPage.split(":");
             if (kind === "lights")
                 window.open(lightsPage);
             else if (kind === "timing")
@@ -647,9 +740,11 @@ Window {
             else if (kind === "about")
                 window.open(aboutPage);
             else if (kind === "button")
-                window.openButton(name, "");
+                window.openButton(name, "", Number(slot || 0));
             else if (kind === "action")
-                window.open(actionPage, { button: name, scope: "global", slot: "tap", current: backend.button(name).scopes[0].tap });
+                window.open(actionPage, { button: name, scope: "global", slot: slot || "tap", current: backend.button(name).scopes[0][slot || "tap"] });
+            else if (kind === "overlay")
+                window.open(overlayPage, { button: name, key: backend.button(name).key, slot: slot || "tap", current: backend.button(name).overlay[slot || "tap"] });
             else if (kind === "add")
                 window.open(capturePage);
         }

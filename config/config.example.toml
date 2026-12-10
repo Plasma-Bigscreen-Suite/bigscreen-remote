@@ -12,6 +12,7 @@ product = 0x1025
 hold_ms = 600          # a button held this long runs its "hold" action
 ramp_delay_ms = 400    # volume held: wait this long, then
 ramp_period_ms = 300   # step this often until released
+double_ms = 300        # a second short press within this long is a double tap ("double")
 
 [cec]
 client = "cec-client"   # program or full path
@@ -93,9 +94,11 @@ global = { tap = { command = ["systemctl", "suspend"] }, hold = { command = ["qd
 #
 # A [state.NAME] table names a D-Bus property on the session bus. A button's "when" list is tried
 # first, in order, and the first entry whose state has the value given wins; each entry has
-# equals = "value" or in = ["value", ...], and tap, hold and repeat like any binding. When no entry
-# holds (also when the service is not running), the button does what "global", or "apps" and
-# "default", say, and with none of those the key does what it normally does.
+# equals = "value" or in = ["value", ...], and tap, hold, double and repeat like any binding. When no
+# entry holds (also when the service is not running), the button does what "global", or "apps" and
+# "default", say, and with none of those the key does what it normally does. An entry with
+# inherit = true changes only the gestures it sets; the button keeps the others. The overlay
+# actions of the settings app ("Dismiss the overlay", "Expand the overlay") are written that way.
 #
 # A dbus action calls one method and does not wait for it. Its args are text, whole numbers,
 # numbers and true/false. In a text argument, {id} becomes a new identifier at each press.

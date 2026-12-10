@@ -67,8 +67,9 @@ class SleepWatcher:
                 going_to_sleep = await events.get()
                 if recovery is not None:
                     recovery.cancel()
-                    with contextlib.suppress(asyncio.CancelledError):
-                        await recovery
+                    # Wait for it without taking its cancellation for one of this task's own:
+                    # a shutdown that arrives meanwhile must still stop the watcher.
+                    await asyncio.wait({recovery})
                     recovery = None
                 if going_to_sleep:
                     try:

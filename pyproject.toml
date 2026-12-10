@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,6 +7,7 @@ name = "bigscreen-remote"
 version = "0.1.0"
 description = "Air remote daemon for KDE Plasma Bigscreen: key pass-through, CEC volume and wake, programmable buttons"
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.12"
 dependencies = ["evdev>=1.7; sys_platform == 'linux'", "dbus-next==0.2.3"]
 

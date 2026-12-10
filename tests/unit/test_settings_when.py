@@ -209,3 +209,46 @@ def test_a_condition_on_a_navigation_key_survives_a_change_to_its_hold(tmp_path)
     assert rig.data()["buttons"]["back"]["when"] == when
     assert rig.set("back", "default", "hold", None) == ""
     assert rig.data()["buttons"]["back"] == {"key": "KEY_BACK", "when": when}
+
+
+DOUBLE_BY_HAND = (
+    HAND_WRITTEN
+    + """
+[buttons.voice]
+key = "KEY_VOICECOMMAND"
+when = [{ state = "glance", equals = "idle", tap = { cec = "as" }, double = """
+    + EXPAND
+    + """ }]
+
+[buttons.voice.apps."org.kde.dolphin"]
+tap = { cec = "mute" }
+double = [{ cec = "volup" }, """
+    + ODD
+    + """]
+hold = { cec = "standby" }
+"""
+)
+
+
+def test_double_taps_written_by_hand_are_kept_exactly(tmp_path):
+    rig = rig_with(tmp_path, DOUBLE_BY_HAND)
+    before = tomllib.loads(DOUBLE_BY_HAND)
+    assert rig.set("lights", "global", "tap", PLAY) == ""
+    assert rig.apply(op="set_timing", name="double_ms", value=350) == ""
+    after = rig.data()
+    assert after["buttons"]["voice"] == before["buttons"]["voice"]
+    code = config.keycodes.code("KEY_VOICECOMMAND")
+    saved = config.parse(rig.path.read_text())
+    assert saved.buttons[code] == config.parse(DOUBLE_BY_HAND).buttons[code]
+    assert saved.buttons[code].when[0].binding.double
+    assert saved.timing.double_ms == 350
+    # The app shows the per-app double tap, and changing that button's hold keeps both of them.
+    (scope,) = [s for s in rig.button("voice")["scopes"] if s["scope"] == "app:org.kde.dolphin"]
+    assert scope["double"]["label"]
+    assert rig.set("voice", "app:org.kde.dolphin", "hold", None) == ""
+    kept = rig.data()["buttons"]["voice"]
+    assert kept["when"] == before["buttons"]["voice"]["when"]
+    assert kept["apps"]["org.kde.dolphin"] == {
+        "tap": {"cec": "mute"},
+        "double": before["buttons"]["voice"]["apps"]["org.kde.dolphin"]["double"],
+    }

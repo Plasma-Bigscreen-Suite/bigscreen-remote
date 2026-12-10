@@ -9,7 +9,7 @@ import pytest
 from bigscreen_remote.adapters.evdev_io import CLONE_SUFFIX, EvdevIO
 from bigscreen_remote.config import DeviceConfig
 from bigscreen_remote.ports import InputEvent
-from tests.fake_evdev import EV_KEY, EV_REL, EV_SYN, FakeEvdev
+from tests.fake_evdev import EV_KEY, EV_REL, EV_SYN, FakeEvdev, UInputError
 
 
 class Harness:
@@ -126,6 +126,38 @@ async def test_no_uinput_access_is_logged_once_and_presses_are_dropped(caplog):
             h.io.press(28)
             assert evdev.keyboard.written[0] == (EV_KEY, 28, 1)
     assert caplog.text.count("Cannot create virtual input devices") == 1
+
+
+async def test_uinput_refused_by_python_evdev_is_logged_once_and_retried(caplog):
+    # python-evdev checks /dev/uinput before opening it and raises its own UInputError.
+    evdev = FakeEvdev()
+    kbd, _ = remote(evdev)
+    evdev.uinput_error = UInputError('"/dev/uinput" cannot be opened for writing')
+    with caplog.at_level(logging.ERROR):
+        async with Harness(evdev) as h:
+            await h.settle()
+            assert not h.task.done()
+            assert not kbd.grabbed
+            evdev.uinput_error = None
+            await h.settle()
+            assert kbd.grabbed
+    assert caplog.text.count("Cannot create virtual input devices") == 1
+
+
+async def test_clone_refused_by_python_evdev_releases_the_grab_and_retries(caplog):
+    evdev = FakeEvdev()
+    kbd, _ = remote(evdev)
+    harness = Harness(evdev)
+    harness.io._ensure_keyboard()
+    evdev.uinput_error = UInputError("uinput device name must not be longer than 80 characters")
+    with caplog.at_level(logging.WARNING):
+        async with harness as h:
+            assert not h.task.done()
+            assert not kbd.grabbed and kbd.closed
+            evdev.uinput_error = None
+            await h.settle()
+            assert kbd.grabbed
+    assert "80 characters" in caplog.text
 
 
 async def test_grab_failure_is_logged_once_and_retried(caplog):
