@@ -112,7 +112,7 @@ class EvdevIO:
         keys = sorted({code for name, code in keycodes.CODES.items() if name.startswith("KEY_")})
         try:
             self._keyboard = self.evdev.UInput(events={keycodes.EV_KEY: keys}, name=KEYBOARD_NAME)
-        except OSError as error:
+        except (OSError, self.evdev.UInputError) as error:
             if "uinput" not in self._warned:
                 self._warned.add("uinput")
                 log.error("Cannot create virtual input devices (is /dev/uinput writable?): %s", error)
@@ -138,7 +138,7 @@ class EvdevIO:
                 try:
                     device.grab()
                     clone = self.evdev.UInput.from_device(device, name=device.name + CLONE_SUFFIX)
-                except OSError as error:
+                except (OSError, self.evdev.UInputError) as error:
                     if path not in self._warned:
                         self._warned.add(path)
                         log.warning(
