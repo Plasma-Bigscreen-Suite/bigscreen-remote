@@ -558,3 +558,7 @@ ruff check . && ruff format --check .
 Everything runs without hardware, on Linux and macOS: evdev, uinput, `cec-client` and D-Bus are
 faked in the tests. See [AGENTS.md](AGENTS.md) for the rules and layout, and
 [docs/superpowers/specs](docs/superpowers/specs) for the design.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
