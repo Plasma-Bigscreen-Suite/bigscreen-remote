@@ -1,0 +1,105 @@
+import QtQuick
+import QtTest
+import "../../ui" as UI
+
+TestCase {
+    id: testCase
+    name: "RemoteTextPage"
+    width: 1280
+    height: 720
+    visible: true
+    when: windowShown
+
+    property var page
+    property int saved: 0
+    property string savedText: ""
+    property int backs: 0
+
+    QtObject {
+        id: fakeApp
+        property int u: 24
+        property color ink: "white"
+        property color soft: "#aaaaaa"
+        property color card: "#18202c"
+        property color line: "#2a3647"
+        property color accent: "#4a94ff"
+        property color accentDeep: "#2f6fe0"
+        property color alarm: "#ff8a80"
+        property var backend: ({reachable: true, problem: "", state: {error: ""}})
+        function goBack() { testCase.backs += 1; }
+    }
+
+    Component {
+        id: editor
+        UI.TextPage {
+            width: testCase.width
+            height: testCase.height
+            app: fakeApp
+            title: "Command arguments"
+            help: "Enter the arguments, then save"
+            accept: text => { testCase.saved += 1; testCase.savedText = text; }
+        }
+    }
+
+    function init() {
+        saved = 0;
+        savedText = "";
+        backs = 0;
+    }
+
+    function cleanup() {
+        if (page) {
+            page.destroy();
+            page = null;
+        }
+    }
+
+    function open(value) {
+        page = createTemporaryObject(editor, testCase, {value: value});
+        verify(page);
+        page.forceActiveFocus();
+        wait(30);
+    }
+
+    function test_editor_has_accessible_name() {
+        open("");
+        const field = findChild(page, "textEntry");
+        compare(field.Accessible.name, "Command arguments");
+        compare(field.Accessible.description, "Enter the arguments, then save");
+    }
+
+    function test_save_keys_data() {
+        return [
+            {tag: "return", key: Qt.Key_Return},
+            {tag: "enter", key: Qt.Key_Enter},
+            {tag: "space", key: Qt.Key_Space},
+            {tag: "select", key: Qt.Key_Select}
+        ];
+    }
+
+    function test_save_keys(data) {
+        open("existing arguments");
+        const save = findChild(page, "saveText");
+        save.forceActiveFocus();
+        keyClick(data.key);
+        compare(saved, 1);
+        compare(savedText, "existing arguments");
+        compare(save.Accessible.name, "Save");
+        compare(save.Accessible.role, Accessible.Button);
+    }
+
+    function test_navigation_and_cancel() {
+        open("");
+        const field = findChild(page, "textEntry");
+        const save = findChild(page, "saveText");
+        field.forceActiveFocus();
+        tryCompare(field, "activeFocus", true);
+        keyClick(Qt.Key_Down);
+        tryCompare(save, "activeFocus", true);
+        keyClick(Qt.Key_Up);
+        tryCompare(field, "activeFocus", true);
+        keyClick(Qt.Key_Escape);
+        compare(backs, 1);
+        compare(saved, 0);
+    }
+}

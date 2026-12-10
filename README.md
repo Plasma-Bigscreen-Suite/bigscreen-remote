@@ -559,6 +559,15 @@ Everything runs without hardware, on Linux and macOS: evdev, uinput, `cec-client
 faked in the tests. See [AGENTS.md](AGENTS.md) for the rules and layout, and
 [docs/superpowers/specs](docs/superpowers/specs) for the design.
 
+### Settings app checks
+
+`sh scripts/test-ui.sh` runs the settings app's text editor page (`ui/TextPage.qml`) with Qt Quick
+Test, offscreen, against a fake backend, with a private home, private XDG directories and a private
+session bus. It checks that Return, Enter, Space and Select on Save each save once, that Up and Down
+move between the text field and Save, that Back cancels, and that both controls carry accessible
+names. It needs `qmltestrunner`, Qt Quick Test and Qt Quick Controls; CI runs it in the `ui` job.
+It opens no input device and does not talk to the installed daemon.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
