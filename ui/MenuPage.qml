@@ -1,7 +1,9 @@
 // A page that is a list of large rows. `entries` is a list of
 // { title, detail, note, section, danger, enabled, run }: `run` is called when the row is
 // chosen, `section` puts a small heading above the row, `danger` marks a row that removes things.
+// A row is a Bigscreen UI button delegate, which takes OK and clicks, drawn as the card it was.
 import QtQuick
+import org.kde.bigscreen.ui as BigscreenUI
 
 Page {
     id: page
@@ -30,7 +32,7 @@ Page {
         preferredHighlightEnd: height * 0.7
         highlightRangeMode: ListView.ApplyRange
 
-        delegate: Item {
+        delegate: BigscreenUI.ButtonDelegate {
             id: row
 
             required property int index
@@ -40,16 +42,32 @@ Page {
             readonly property color titleColor: current ? "white" : (entry.danger ? page.app.alarm : page.app.ink)
 
             width: list.width - page.app.u * 0.9
-            height: caption.height + card.height
+            height: caption.height + page.app.u * (entry.detail ? 3.2 : 2.4)
+            // None of the delegate's own geometry: the card starts below the caption, and only the
+            // card takes clicks, as before.
+            topInset: caption.height
+            bottomInset: 0
+            leftInset: 0
+            rightInset: 0
+            padding: 0
+            topPadding: caption.height
+            bottomPadding: 0
+            leftPadding: 0
+            rightPadding: 0
+            containmentMask: background
+            text: entry.title || ""
+            Accessible.role: Accessible.Button
+            Accessible.name: entry.title || ""
 
+            // A disabled row can still be moved to, as before: it is only not chosen.
             function choose() {
                 if (usable && entry.run)
                     entry.run();
             }
 
-            Keys.onReturnPressed: choose()
-            Keys.onEnterPressed: choose()
-            Keys.onSpacePressed: choose()
+            // A click focuses the row; the list follows, so the highlight and OK stay on it.
+            onPressed: list.currentIndex = index
+            onClicked: choose()
 
             Text {
                 id: caption
@@ -65,11 +83,7 @@ Page {
                 font.letterSpacing: page.app.u * 0.1
             }
 
-            Rectangle {
-                id: card
-                y: caption.height
-                width: parent.width
-                height: page.app.u * (row.entry.detail ? 3.2 : 2.4)
+            background: Rectangle {
                 radius: page.app.u * 0.45
                 color: page.app.card
                 border.width: 1
@@ -90,14 +104,10 @@ Page {
                         NumberAnimation { duration: 110 }
                     }
                 }
+            }
 
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: {
-                        list.currentIndex = row.index;
-                        row.choose();
-                    }
-                }
+            contentItem: Item {
+                opacity: row.usable ? 1 : 0.5
 
                 Column {
                     anchors.verticalCenter: parent.verticalCenter

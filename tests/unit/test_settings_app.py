@@ -22,6 +22,39 @@ def test_main_qml_is_in_the_data_folder(tmp_path, monkeypatch):
     assert settings_app.main_qml() == tmp_path / ".local/share/bigscreen-remote/ui/Main.qml"
 
 
+def private_module(data):
+    qml = data / "bigscreen-suite" / "bigscreen-ui" / "lib" / "x86_64-linux-gnu" / "qml"
+    (qml / "org" / "kde" / "bigscreen" / "ui").mkdir(parents=True)
+    (qml / "org" / "kde" / "bigscreen" / "ui" / "qmldir").write_text("module org.kde.bigscreen.ui\n")
+    return qml
+
+
+def test_qml_import_path_puts_the_private_build_first(tmp_path):
+    qml = private_module(tmp_path)
+    assert settings_app.qml_import_path({"XDG_DATA_HOME": str(tmp_path)}) == str(qml)
+    environ = {"XDG_DATA_HOME": str(tmp_path), "QML_IMPORT_PATH": "/opt/qml"}
+    assert settings_app.qml_import_path(environ) == f"{qml}:/opt/qml"
+
+
+def test_qml_import_path_finds_the_private_build_in_home(tmp_path):
+    qml = private_module(tmp_path / ".local" / "share")
+    assert settings_app.qml_import_path({"HOME": str(tmp_path)}) == str(qml)
+
+
+def test_qml_import_path_is_left_alone_without_a_private_build(tmp_path):
+    # Installed with Qt (or not at all): nothing to add.
+    assert settings_app.qml_import_path({"XDG_DATA_HOME": str(tmp_path)}) is None
+    empty = tmp_path / "bigscreen-suite" / "bigscreen-ui" / "lib" / "x86_64-linux-gnu" / "qml"
+    empty.mkdir(parents=True)
+    assert settings_app.qml_import_path({"XDG_DATA_HOME": str(tmp_path), "QML_IMPORT_PATH": "/opt"}) is None
+
+
+def test_qml_import_path_does_not_repeat_itself(tmp_path):
+    qml = private_module(tmp_path)
+    environ = {"XDG_DATA_HOME": str(tmp_path), "QML_IMPORT_PATH": f"{qml}:/opt/qml"}
+    assert settings_app.qml_import_path(environ) is None
+
+
 def test_running_finds_only_qml6_showing_this_app(tmp_path):
     main = tmp_path / "ui" / "Main.qml"
     proc = tmp_path / "proc"

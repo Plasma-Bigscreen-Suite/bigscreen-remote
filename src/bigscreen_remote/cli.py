@@ -101,6 +101,9 @@ def _settings(close: bool) -> None:
             return
         # It cannot be brought to the front, so it would only be in the way of the new copy.
         settings_app.close(open_now)
+    imports = settings_app.qml_import_path(os.environ)
+    if imports:
+        os.environ["QML_IMPORT_PATH"] = imports
     try:
         os.execvp("qml6", ["qml6", str(main)])
     except FileNotFoundError:

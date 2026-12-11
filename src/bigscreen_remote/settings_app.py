@@ -6,7 +6,7 @@ instead, so there is only ever one."""
 import contextlib
 import os
 import signal
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from importlib import resources
 from pathlib import Path
 
@@ -19,6 +19,24 @@ def main_qml() -> Path:
     base = os.environ.get("XDG_DATA_HOME")
     data = Path(base) if base else Path.home() / ".local" / "share"
     return data / "bigscreen-remote" / "ui" / "Main.qml"
+
+
+def qml_import_path(environ: Mapping[str, str]) -> str | None:
+    """QML_IMPORT_PATH for the app with the suite's private build of KDE Bigscreen UI first, when
+    there is one (`$XDG_DATA_HOME/bigscreen-suite/bigscreen-ui`); None to leave it as it is. A
+    build installed with Qt needs nothing."""
+    base = environ.get("XDG_DATA_HOME")
+    data = Path(base) if base else Path(environ.get("HOME", "~")).expanduser() / ".local" / "share"
+    prefix = data / "bigscreen-suite" / "bigscreen-ui"
+    found = [
+        str(folder)
+        for folder in sorted(prefix.glob("lib*/*/qml")) + sorted(prefix.glob("lib*/qml"))
+        if (folder / "org" / "kde" / "bigscreen" / "ui" / "qmldir").is_file()
+    ]
+    current = [part for part in environ.get("QML_IMPORT_PATH", "").split(":") if part]
+    if not found or found[0] in current:
+        return None
+    return ":".join([found[0], *current])
 
 
 def running(main: Path, proc: Path = Path("/proc")) -> list[int]:
