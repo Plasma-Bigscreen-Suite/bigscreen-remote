@@ -4,3 +4,13 @@ ledfx = "http://localhost:8888/api"
 # Every WLED controller to switch off with "lights off".
 wled = ["192.0.2.10", "192.0.2.11"]
 switch_gap_s = 0.15
+
+# Optional. LedFx's systemd user unit: the script then stops LedFx instead of pausing it (a paused
+# LedFx goes on rendering and listening), and starts it when the lights go to LedFx, which takes a
+# few seconds. See README.md for the drop-in that goes with it.
+# ledfx_service = "ledfx.service"
+# ledfx_start_wait_s = 15
+
+# Optional, for hyperhdr-regrab (see README.md): how long to wait for HyperHDR, and for the picture.
+# regrab_wait_s = 60
+# regrab_settle_s = 8

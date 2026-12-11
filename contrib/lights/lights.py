@@ -16,10 +16,17 @@ state is remembered in ~/.local/state/bigscreen-remote/lights, to know what come
 LedFx's API can only toggle its pause, and LedFx may have been restarted (paused) since the last
 run, so the script reads whether LedFx is paused and toggles only when that differs from what the
 new state wants. On every change LedFx is made to match: paused unless the new state is "ledfx".
-If LedFx cannot be read, the remembered state is trusted instead."""
+If LedFx cannot be read, the remembered state is trusted instead.
+
+A paused LedFx still renders every effect and analyses the sound; it only stops sending. With
+`ledfx_service` in lights.toml (a systemd user unit) the script stops that unit instead of pausing
+it, and starts it, waits for its API and unpauses it when the new state is "ledfx". While LedFx
+should run, the file $XDG_RUNTIME_DIR/bigscreen-remote/lights-ledfx exists, so the unit can refuse
+to start at boot or after a wake when nothing wants it. See README.md next to this script."""
 
 import json
 import os
+import subprocess
 import sys
 import time
 import tomllib
@@ -30,6 +37,8 @@ from pathlib import Path
 STATES = {"hyperhdr": (True, False), "ledfx": (False, True), "off": (False, False)}
 NEXT = {"hyperhdr": "ledfx", "ledfx": "hyperhdr", "off": "hyperhdr"}
 TIMEOUT_S = 3
+SYSTEMCTL_TIMEOUT_S = 20
+PROBE_GAP_S = 0.25
 
 
 def config_path() -> Path:
@@ -42,14 +51,51 @@ def state_path() -> Path:
     return Path(base) / "bigscreen-remote" / "lights"
 
 
-def read_json(url: str):
-    """GET `url` and return its parsed JSON body, or None (after printing why) when that fails."""
+def flag_path() -> Path:
+    """Exists while LedFx should run. Under the runtime folder, so it is gone after a reboot."""
+    base = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+    return Path(base) / "bigscreen-remote" / "lights-ledfx"
+
+
+def read_json(url: str, quiet: bool = False):
+    """GET `url` and return its parsed JSON body, or None (after printing why) when that fails.
+    `quiet` leaves the reason out: for asking again and again while a service starts."""
     try:
         with urllib.request.urlopen(urllib.request.Request(url, method="GET"), timeout=TIMEOUT_S) as reply:
             return json.loads(reply.read())
     except (OSError, ValueError) as error:
-        print(f"lights: {url}: {error}", file=sys.stderr)
+        if not quiet:
+            print(f"lights: {url}: {error}", file=sys.stderr)
         return None
+
+
+def systemctl(verb: str, unit: str) -> None:
+    """Run `systemctl --user VERB UNIT`; a failure is printed, never raised."""
+    try:
+        done = subprocess.run(
+            ["systemctl", "--user", verb, unit],
+            capture_output=True,
+            text=True,
+            timeout=SYSTEMCTL_TIMEOUT_S,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        print(f"lights: systemctl {verb} {unit}: {error}", file=sys.stderr)
+        return
+    if done.returncode != 0:
+        print(f"lights: systemctl {verb} {unit}: {done.stderr.strip()}", file=sys.stderr)
+
+
+def set_flag(on: bool) -> None:
+    path = flag_path()
+    try:
+        if on:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.touch()
+        else:
+            path.unlink(missing_ok=True)
+    except OSError as error:
+        print(f"lights: {path}: {error}", file=sys.stderr)
 
 
 def request(url: str, method: str, body: dict | None = None) -> None:
@@ -64,12 +110,18 @@ def request(url: str, method: str, body: dict | None = None) -> None:
 
 
 class Lights:
-    def __init__(self, config: dict, send=None, sleep=None, fetch=None) -> None:
+    def __init__(self, config: dict, send=None, sleep=None, fetch=None, unit=None, flag=None) -> None:
         self.config = config
         self.send = send or request
         self.fetch = fetch or read_json
+        # Asks without printing why not: LedFx's API takes a few seconds to come up.
+        self.probe = fetch or (lambda url: read_json(url, quiet=True))
         self.sleep = sleep or time.sleep
+        self.unit = unit or systemctl
+        self.flag = flag or set_flag
         self.gap = float(config.get("switch_gap_s", 0.15))
+        self.service = str(config.get("ledfx_service", "")).strip()
+        self.start_wait = float(config.get("ledfx_start_wait_s", 15))
 
     def hyperhdr(self, on: bool) -> None:
         body = {"command": "componentstate", "componentstate": {"component": "ALL", "state": on}}
@@ -79,11 +131,33 @@ class Lights:
         """Make LedFx play (`on`) or pause. `was_on` is the remembered state, used only when
         LedFx's own state cannot be read. Its API has no "set": a PUT toggles the pause."""
         url = self.config["ledfx"].rstrip("/") + "/virtuals"
-        answer = self.fetch(url)
+        if self.service and not on:
+            # Stopped, not paused: a paused LedFx goes on rendering and listening.
+            self.flag(False)
+            self.unit("stop", self.service)
+            return
+        if self.service:
+            self.flag(True)
+            self.unit("start", self.service)
+            answer = self.started(url)
+            if answer is None:
+                return  # not up: there is nothing to unpause
+        else:
+            answer = self.fetch(url)
         paused = answer.get("paused") if isinstance(answer, dict) else None
         playing = not paused if isinstance(paused, bool) else was_on
         if playing != on:
             self.send(url, "PUT")
+
+    def started(self, url: str):
+        """LedFx's answer once its API is up, or None when it is not within `ledfx_start_wait_s`."""
+        for _ in range(max(1, round(self.start_wait / PROBE_GAP_S))):
+            answer = self.probe(url)
+            if isinstance(answer, dict):
+                return answer
+            self.sleep(PROBE_GAP_S)
+        print(f"lights: {self.service} did not answer on {url}", file=sys.stderr)
+        return None
 
     def power(self, on: bool) -> None:
         for host in self.config.get("wled", []):
