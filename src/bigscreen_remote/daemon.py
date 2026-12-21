@@ -15,7 +15,7 @@ from dbus_next.constants import BusType
 from . import presets
 from .actions import ActionRunner
 from .adapters.bus_calls import SessionCalls
-from .adapters.dbus_api import RemoteInterface, SettingsInterface, serve
+from .adapters.dbus_api import NavigationInterface, RemoteInterface, SettingsInterface, serve
 from .adapters.evdev_io import EvdevIO
 from .adapters.kwin import KwinApps
 from .adapters.sleep import SleepWatcher
@@ -264,7 +264,8 @@ class Daemon:
             reload=self.reload,
             active_app=lambda: self.apps.active_app,
         )
-        await serve(bus, interface, SettingsInterface(settings, self.router))
+        navigation = NavigationInterface(self._on_nav_key)
+        await serve(bus, interface, SettingsInterface(settings, self.router), navigation)
         self.interface = interface
         try:
             await self.apps.load(bus)

@@ -1,8 +1,9 @@
 """The daemon's D-Bus service on the session bus.
 
 `org.bigscreen.Remote` offers CEC and the TV's state, for Home Assistant bridges and scripts.
-`org.bigscreen.Remote.Settings` is for the settings app: it reads and changes the buttons. Neither
-takes a file path; what a button runs is set through the second one."""
+`org.bigscreen.Remote.Settings` is for the settings app: it reads and changes the buttons.
+`org.bigscreen.Remote.Navigation` presses one of seven fixed keys, for a phone remote (Couchloom
+Cast). None takes a file path; what a button runs is set through the second one."""
 
 import asyncio
 import json
@@ -13,6 +14,7 @@ from dbus_next import DBusError
 from dbus_next.constants import NameFlag, PropertyAccess, RequestNameReply
 from dbus_next.service import ServiceInterface, dbus_property, method
 
+from .. import keycodes
 from ..cec.frames import Frame, FrameError
 from ..cec.tv import Tv
 from ..ports import VolumeStep
@@ -21,6 +23,18 @@ from .kwin import KwinApps
 NAME = "org.bigscreen.Remote"
 PATH = "/org/bigscreen/Remote"
 SETTINGS_NAME = f"{NAME}.Settings"
+NAVIGATION_NAME = f"{NAME}.Navigation"
+# The only keys Navigation presses, as the TV's own remote's arrows, Select, Exit and Root Menu
+# are pressed over CEC (config.py, _default_navigation). Nothing else can be asked for.
+NAVIGATION_KEYS = {
+    "up": "KEY_UP",
+    "down": "KEY_DOWN",
+    "left": "KEY_LEFT",
+    "right": "KEY_RIGHT",
+    "ok": "KEY_ENTER",
+    "back": "KEY_BACK",
+    "home": "KEY_HOMEPAGE",
+}
 CAPTURE_MIN_S, CAPTURE_MAX_S = 0.1, 30.0
 
 
@@ -105,6 +119,11 @@ class RemoteInterface(ServiceInterface):
     def ActiveApp(self) -> "s":
         return self.apps.active_app or ""
 
+    @dbus_property(access=PropertyAccess.READ)
+    def VolumeTarget(self) -> "s":
+        """Where volume steps go: `tv`, `audio` or `auto` (the config's cec.volume_target)."""
+        return self.tv.cec.volume_target
+
     def notify(self) -> None:
         """Tell listeners which properties changed since the last call."""
         state = self._state()
@@ -120,6 +139,29 @@ class RemoteInterface(ServiceInterface):
             "CecConnected": self.tv.connected,
             "ActiveApp": self.apps.active_app or "",
         }
+
+
+class NavigationInterface(ServiceInterface):
+    """Presses and releases one key of a closed list on the action keyboard, the way a button
+    of the TV's own remote arrives over CEC. No other key, no text, no raw CEC."""
+
+    def __init__(self, key: Callable[[int, bool], None]) -> None:
+        super().__init__(NAVIGATION_NAME)
+        self.key = key
+
+    @method()
+    def Press(self, key: "s"):
+        name = NAVIGATION_KEYS.get(key)
+        if name is None:
+            known = ", ".join(NAVIGATION_KEYS)
+            raise DBusError(f"{NAME}.Error.InvalidKey", f"The key must be one of {known}")
+        code = keycodes.code(name)
+        self.key(code, True)
+        self.key(code, False)
+
+    @dbus_property(access=PropertyAccess.READ)
+    def Keys(self) -> "as":  # noqa: F722 (a D-Bus signature, not a Python name)
+        return list(NAVIGATION_KEYS)
 
 
 def capture_timeout(asked: float) -> float:
