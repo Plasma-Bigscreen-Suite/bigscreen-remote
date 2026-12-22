@@ -6,10 +6,13 @@ from dbus_next import DBusError
 from dbus_next.constants import RequestNameReply
 from dbus_next.service import ServiceInterface
 
+from bigscreen_remote import keycodes
 from bigscreen_remote.adapters.dbus_api import (
     NAME,
+    NAVIGATION_KEYS,
     PATH,
     NameTaken,
+    NavigationInterface,
     RemoteInterface,
     SettingsInterface,
     capture_timeout,
@@ -218,3 +221,32 @@ async def test_serve_exports_every_interface_on_the_same_path():
     interface, settings = make()[0], make_settings()[0]
     await serve(bus, interface, settings)
     assert bus.exported == [(PATH, interface), (PATH, settings)]
+
+
+def test_volume_target_follows_the_config():
+    interface, tv, _, _, _ = make()
+    assert interface.VolumeTarget == "auto"
+    tv.cec = CecConfig(volume_target="audio")
+    assert interface.VolumeTarget == "audio"
+
+
+def test_navigation_presses_and_releases_only_the_seven_keys():
+    pressed = []
+    navigation = NavigationInterface(lambda code, down: pressed.append((code, down)))
+    assert navigation.name == "org.bigscreen.Remote.Navigation"
+    assert navigation.Keys == ["up", "down", "left", "right", "ok", "back", "home"]
+    for key in navigation.Keys:
+        call(navigation, "Press", key)
+    codes = [keycodes.code(NAVIGATION_KEYS[key]) for key in navigation.Keys]
+    assert pressed == [(code, down) for code in codes for down in (True, False)]
+    assert keycodes.code("KEY_ENTER") in codes and keycodes.code("KEY_HOMEPAGE") in codes
+
+
+@pytest.mark.parametrize("key", ["KEY_POWER", "power", "OK", "", "text", "up down", "volup", "tx 10:36"])
+def test_navigation_refuses_every_other_key(key):
+    pressed = []
+    navigation = NavigationInterface(lambda code, down: pressed.append((code, down)))
+    with pytest.raises(DBusError) as error:
+        call(navigation, "Press", key)
+    assert error.value.type == "org.bigscreen.Remote.Error.InvalidKey"
+    assert pressed == []
