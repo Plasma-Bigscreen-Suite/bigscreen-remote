@@ -151,6 +151,16 @@ async def test_tv_in_standby_first_press_is_swallowed_and_on_is_sent(tmp_path):
         assert h.clone.written == []
 
 
+async def test_navigation_interface_presses_on_the_action_keyboard(tmp_path):
+    async with Harness(tmp_path) as h:
+        path, navigation = h.session.exported[2]
+        assert (path, navigation.name) == ("/org/bigscreen/Remote", "org.bigscreen.Remote.Navigation")
+        await h.until(lambda: h.evdev.keyboard is not None)
+        call(navigation, "Press", "up")
+        await h.until(lambda: len(h.keys(h.evdev.keyboard)) == 2)
+        assert h.keys(h.evdev.keyboard) == [(UP, 1), (UP, 0)]
+
+
 async def test_cec_navigation_key_is_emitted_on_the_action_keyboard(tmp_path):
     transcript = tmp_path / "nav.txt"
     transcript.write_text("TRAFFIC: [ 1]\t>> 01:44:01\nTRAFFIC: [ 2]\t>> 01:45\n")

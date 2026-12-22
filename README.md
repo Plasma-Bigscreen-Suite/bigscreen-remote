@@ -515,10 +515,24 @@ Session bus, name `org.bigscreen.Remote`, object `/org/bigscreen/Remote`, interf
 | `ActiveSource` | property | `self`, `other` or `unknown` |
 | `CecConnected` | property | Whether the adapter is open |
 | `ActiveApp` | property | App ID of the focused window, or empty |
+| `VolumeTarget` | property | Where volume steps go: `tv`, `audio` or `auto` (`cec.volume_target`) |
+
+Interface `org.bigscreen.Remote.Navigation`, on the same object, for a phone remote such as
+Couchloom Cast's:
+
+| Member | Kind | |
+| --- | --- | --- |
+| `Press(s key)` | method | Presses and releases one key on the action keyboard, as the TV's own remote's buttons arrive over CEC: `up`, `down`, `left`, `right`, `ok` (Enter), `back` (Back), `home` (Home page). Any other value is refused with `org.bigscreen.Remote.Error.InvalidKey` |
+| `Keys` | property | The keys `Press` accepts |
+
+It types no text, sends no CEC and takes no key code: a caller can only choose one of the seven
+names. The key goes to the window in front without the remote's button bindings or Back routing,
+like the TV's own remote's arrows.
 
 ```sh
 busctl --user call org.bigscreen.Remote /org/bigscreen/Remote org.bigscreen.Remote VolumeUp
 busctl --user get-property org.bigscreen.Remote /org/bigscreen/Remote org.bigscreen.Remote TvPower
+busctl --user call org.bigscreen.Remote /org/bigscreen/Remote org.bigscreen.Remote.Navigation Press s ok
 ```
 
 ## Security
