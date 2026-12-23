@@ -12,7 +12,8 @@ dnf -y -q install --setopt=install_weak_deps=False \
     dbus-daemon dbus-tools google-noto-sans-fonts google-noto-sans-mono-fonts \
     plasma-workspace python3-pip python3-dbus-next
 src=$(mktemp -d)
-git clone -q https://invent.kde.org/libraries/bigscreen-ui.git "$src"
+# KDE's GitHub mirror: invent.kde.org answers GitHub's runners with 403.
+git clone -q https://github.com/KDE/bigscreen-ui.git "$src"
 git -C "$src" checkout -q "$commit"
 cmake -S "$src" -B "$src/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
     -DBUILD_TESTING=OFF > "$src/configure.log"
